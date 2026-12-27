@@ -1,0 +1,1 @@
+{"manifest_version": 3, "name": "TV: otwiera ustawienia Widevine", "version": "1.0", "background": {"service_worker": "tlo.js"}}

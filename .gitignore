@@ -1,0 +1,6 @@
+# logowanie do WP, profil Brave i ustawienia: nigdy nie publikowac
+dane/
+.venv/
+__pycache__/
+_metadata/
+*.tmp

@@ -1,0 +1,11 @@
+{"playlists": [
+  {"name": "Muzyka", "exclude_shorts": true, "sources": [
+    {"channel_url": "https://www.youtube.com/@EskaHityNaCzasie", "count": 10}]},
+  {"name": "Historia", "exclude_shorts": true, "sources": [
+    {"channel_url": "https://www.youtube.com/@HistoriaBezCenzuryMB", "count": 10}]},
+  {"name": "Kosmos", "exclude_shorts": true, "sources": [
+    {"channel_url": "https://www.youtube.com/@NASA", "count": 8}]},
+  {"name": "Nauka", "exclude_shorts": true, "sources": [
+    {"channel_url": "https://www.youtube.com/@kurzgesagt", "count": 6},
+    {"channel_url": "https://www.youtube.com/@veritasium", "count": 6}]}
+]}

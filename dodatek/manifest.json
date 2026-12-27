@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "TV: powrot z YouTube i kalendarza",
+  "version": "1.0",
+  "permissions": ["declarativeNetRequest"],
+  "host_permissions": ["*://*.youtube.com/*", "http://localhost/*", "https://kalendarz.d4g.pl/*"],
+  "background": {"service_worker": "tlo.js"},
+  "declarative_net_request": {"rule_resources": [{"id": "tv", "enabled": true, "path": "reguly.json"}]},
+  "content_scripts": [
+    {"matches": ["https://www.youtube.com/tv*"], "js": ["telewizor.js"], "run_at": "document_start", "world": "MAIN"},
+    {"matches": ["https://www.youtube.com/tv*", "https://kalendarz.d4g.pl/*"], "js": ["strona.js"], "run_at": "document_start"}
+  ]
+}

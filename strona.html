@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>WP Pilot - TV</title>
+<script>
+// Brave przy starcie otwiera tez stare karty, a kazda trzyma polaczenie z programem (przegladarka pozwala na 6).
+// Karta w tle, ktora slyszy, ze inna jest na ekranie, konczy prace.
+const KARTY=new BroadcastChannel('telewizja'), jestem=()=>{ if (!document.hidden) KARTY.postMessage('jestem'); };
+KARTY.onmessage=e=>{ if (e.data==='kto') jestem(); else if (document.hidden) location.replace('about:blank'); };
+jestem(); if (document.hidden) KARTY.postMessage('kto'); document.addEventListener('visibilitychange', jestem);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mux.js@6/dist/mux.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/shaka-player@4.13.25/dist/shaka-player.compiled.js"></script>
+<style>
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#000; color:#fff; overflow:hidden;
+              font-family:Arial,sans-serif; }
+  video { position:fixed; left:var(--rx,0%); top:var(--ry,0%); width:calc(100% - 2*var(--rx,0%)); height:calc(100% - 2*var(--ry,0%)); background:#000; }
+  /* wszystkie nakladki leza na planszy 1920x1080, ktora jest zmniejszana do bezpiecznego pola */
+  #nak { position:fixed; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; pointer-events:none; }
+  #nak > * { pointer-events:auto; }
+  #epg { box-shadow:0 0 0 400px #101218; }
+  #logowanie { position:fixed; left:260px; top:200px; width:1400px; padding:50px 60px; background:#14161c; border:3px solid #b0202a; border-radius:18px; text-align:center; font-size:40px; line-height:1.5; display:none; }
+  #logowanie.on { display:block; }
+  #logowanie b { display:block; font-size:56px; color:#ffd54a; }
+  #logowanie .kod { font-size:130px; letter-spacing:16px; line-height:1.3; color:#fff; }
+  #logowanie small { font-size:28px; color:#9aa; }
+  #ramka { position:fixed; display:none; border:4px solid #3ddc84; pointer-events:none; }
+  #ramka.on { display:block; }
+  #panel { position:fixed; left:0; top:0; bottom:0; width:520px; background:#111;
+           display:none; flex-direction:column; }
+  #panel.on { display:flex; }
+  #lista { flex:1; overflow-y:auto; scrollbar-width:none; }
+  .kanal { padding:14px 22px; font-size:30px; white-space:nowrap; overflow:hidden;
+           text-overflow:ellipsis; cursor:pointer; }
+  .kanal b { display:inline-block; width:62px; color:#888; font-weight:normal; }
+  .kanal small { display:block; margin-left:62px; font-size:20px; color:#9aa; overflow:hidden; text-overflow:ellipsis; }
+  .kanal.wyb small { color:#fdd; }
+  #plan { position:fixed; left:520px; top:0; bottom:0; width:760px; background:#181a20; padding:30px 34px; display:none; overflow:hidden; }
+  #panel.on + #plan { display:block; }
+  #plan h2 { margin:0 0 20px; font-size:34px; }
+  #plan div { display:flex; font-size:26px; padding:11px 0; border-top:1px solid #2a2d36; }
+  #plan b { flex:0 0 110px; color:#9aa; font-weight:normal; }
+  #plan .teraz { color:#ff8a92; }
+  #osd small { display:block; font-size:26px; color:#ccc; margin-top:8px; }
+  #osd i { display:block; height:6px; margin-top:12px; background:#444; border-radius:3px; }
+  #osd i u { display:block; height:6px; background:#e04450; border-radius:3px; }
+  .kanal.gra { color:#ff6b75; }
+  .kanal.wyb { background:#b0202a; color:#fff; }
+  .kanal.wyb b { color:#fff; }
+  #pomoc { padding:14px 22px; font-size:20px; color:#aaa; border-top:1px solid #333; }
+  #osd { position:fixed; right:50px; top:40px; padding:16px 28px; font-size:36px;
+         background:#111; border-radius:10px; display:none; max-width:60%; }
+  #osd.on { display:block; }
+  #epg { position:fixed; inset:0; background:#101218; display:none; padding:24px 40px; }
+  #epg.on { display:block; }
+  #epg .w { position:relative; height:88px; border-top:1px solid #2a2d36; }
+  #epg .g { height:56px; border:0; font-size:28px; color:#9aa; }
+  #epg .w > div { position:absolute; top:4px; bottom:4px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  #epg .n { left:0; width:330px; font-size:28px; line-height:78px; }
+  #epg .n b { display:inline-block; width:56px; color:#888; font-weight:normal; }
+  #epg .p { background:#23262f; border-radius:6px; padding:9px 12px; font-size:25px; }
+  #epg .p small { display:block; font-size:19px; color:#9aa; margin-top:4px; }
+  #epg .p.teraz { background:#343946; }
+  #epg .wyb .p { background:#5a1d24; } #epg .wyb .p.teraz { background:#b0202a; }
+  #epg .wyb .p small, #epg .wyb .n b { color:#fdd; }
+  #epg .gra .n { color:#ff6b75; }
+  #epgLinia { position:absolute; top:80px; width:3px; background:#ff5560; }
+  #epgPomoc { position:absolute; left:40px; bottom:18px; font-size:22px; color:#aaa; }
+  body.cicho { cursor:none; }
+  /* mini PC: przyciski dla myszy, ulubione i ustawienia */
+  #pasek { position:fixed; left:0; right:0; bottom:0; display:flex; justify-content:center; gap:12px; padding:22px; background:#111d; border-radius:16px; opacity:0; visibility:hidden; transition:opacity .2s; }
+  #panel.on ~ #pasek, #epg.on ~ #pasek, .okno.on ~ #pasek { display:none; }
+  #pasek.on { opacity:1; visibility:visible; }
+  button { font:bold 26px Arial,sans-serif; color:#fff; background:#2b303a; border:0; border-radius:10px; padding:16px 20px; cursor:pointer; white-space:nowrap; }
+  button:hover { background:#b0202a; }
+  button small { display:block; font-size:18px; color:#ffd54a; margin-top:6px; font-weight:normal; }
+  .okno { position:fixed; inset:0; background:#101218f2; box-shadow:0 0 0 400px #101218f2; display:none; padding:50px 70px; }
+  .okno.on { display:block; }
+  .okno h1 { margin:0 0 30px; font-size:44px; } .okno .x { position:absolute; right:70px; top:40px; }
+  .okno .dol { font-size:24px; color:#aaa; margin-top:26px; }
+  #kafle { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
+  .kaf { position:relative; height:240px; background:#1c1f26; border:5px solid transparent; border-radius:12px; padding:44px 16px 10px; text-align:center; cursor:pointer; overflow:hidden; }
+  .kaf.wyb { border-color:#fff; background:#2b303a; } .kaf b { display:block; font-size:38px; } .kaf span { display:block; font-size:24px; color:#bbb; margin-top:18px; }
+  .kaf i { position:absolute; left:16px; top:10px; font:bold 24px Arial; color:#ffd54a; } .kaf.gra b { color:#ff6b75; }
+  .wiersz { display:flex; align-items:center; font-size:32px; padding:10px 20px; border-radius:10px; width:1150px; } .wiersz.wyb { background:#5a1d24; }
+  .wiersz span { flex:1; } .wiersz b { width:330px; text-align:center; } .wiersz button { min-width:70px; }
+  #klawisze { position:absolute; right:70px; top:140px; width:500px; font-size:25px; line-height:1.75; color:#ccc; } #klawisze b { color:#ffd54a; } #telinfo { color:#fff; } #telinfo b { color:#ffd54a; }
+  #wsparcie { position:absolute; right:70px; bottom:22px; width:610px; display:none; } #ust.on ~ #wsparcie.on { display:block; }
+  #wsparcie b { display:block; font-size:25px; color:#ffd54a; } #wsparcie small { display:block; font-size:18px; color:#aaa; margin:4px 0 8px; }
+  #wsparcie iframe { width:610px; height:300px; border:0; display:block; color-scheme:light; }
+  .gw { float:right; padding:0 6px; color:#667; font-size:32px; } .gw.jest { color:#ffd54a; } .gw:hover { color:#fff; }
+  #epg .p, #epg .n { cursor:pointer; }
+  #epgGuziki { position:absolute; right:40px; bottom:8px; } #epgGuziki button { padding:10px 20px; margin-left:12px; }
+</style>
+</head>
+<body class="cicho">
+<video id="wideo" autoplay tabindex="-1"></video>
+<div id="nak">
+<div id="panel"><div id="lista"></div>
+  <div id="pomoc">▲▼ wybór &nbsp; Enter włącz &nbsp; + ulubiony &nbsp; Esc</div></div><div id="plan"></div>
+<div id="epg"></div>
+<div id="ulub" class="okno"></div>
+<div id="ust" class="okno"></div>
+<div id="wsparcie"></div>
+<div id="pasek"></div>
+<div id="osd"></div>
+<div id="logowanie"></div>
+</div>
+<div id="ramka"></div>
+<script>
+const $ = id => document.getElementById(id);
+const wideo=$('wideo'), panel=$('panel'), lista=$('lista'), osdEl=$('osd');
+let player, kanaly=[], gra=-1, wyb=0, proba=0, cyfry='';
+let tOsd, tZmiana, tPanel, tCyfry, tMysz, tPonow, bledy=0;
+
+function osd(t, ms=3500){ osdEl.textContent=t; osdEl.classList.add('on');
+  clearTimeout(tOsd); if (ms) tOsd=setTimeout(()=>osdEl.classList.remove('on'), ms); }
+// ---- ramka i odsuniecie od krawedzi (ustawiane z panelu na tablecie) ----
+let tRamka, obr={szer:0, wys:0, nak:3};
+function ustawObraz(w, pokazRamke){
+  if (w) obr=w;
+  const s=document.documentElement, sw=innerWidth, sh=innerHeight;
+  s.style.setProperty('--rx', obr.szer+'vw'); s.style.setProperty('--ry', obr.wys+'vh');
+  const x=(obr.szer+obr.nak)/100, y=(obr.wys+obr.nak)/100;
+  $('nak').style.transform='translate('+x*sw+'px,'+y*sh+'px) scale('+(1-2*x)*sw/1920+','+(1-2*y)*sh/1080+')';
+  if (!pokazRamke) return;
+  Object.assign($('ramka').style, {left:obr.szer+'vw', right:obr.szer+'vw', top:obr.wys+'vh', bottom:obr.wys+'vh'});
+  $('ramka').classList.add('on'); clearTimeout(tRamka); tRamka=setTimeout(()=>$('ramka').classList.remove('on'), 6000);
+  osd('Ramka: boki '+obr.szer+'%, góra i dół '+obr.wys+'%, menu '+obr.nak+'%', 6000);
+}
+addEventListener('resize', ()=>ustawObraz());
+ustawObraz();
+fetch('/obraz').then(r=>r.json()).then(w=>ustawObraz(w)).catch(()=>{});
+// ---- program TV ----
+let program={}, tPlan;
+const godz = s => new Date(s*1000).toLocaleTimeString('pl',{hour:'2-digit',minute:'2-digit'});
+const el = (tag, txt, kl) => { const x=document.createElement(tag); if (txt!=null) x.textContent=txt; if (kl) x.className=kl; return x; };
+async function wezProgram(){
+  try { program=await (await fetch('/program')).json(); } catch(e){ return; }
+  kanaly.forEach((c,i)=>{ const p=program[c.id], s=lista.children[i].querySelector('small'); s.textContent=p && p[0] ? p[0][2] : ''; });
+}
+setInterval(()=>{ wezProgram().then(()=>{ if (ulubOn()) rysujUlub(); }); }, 60000);
+function osdKanal(i){             // nazwa kanalu + co leci teraz i potem
+  osd(nazwa(i), 6000);
+  const [t,n]=program[kanaly[i].id]||[];
+  if (t){ osdEl.append(el('small', godz(t[0])+'–'+godz(t[1])+'  '+t[2]));
+    const pasek=el('i'), u=el('u'); u.style.width=Math.min(100,(Date.now()/1000-t[0])/(t[1]-t[0])*100)+'%'; pasek.append(u); osdEl.append(pasek); }
+  if (n) osdEl.append(el('small', godz(n[0])+'  '+n[2]));
+}
+function pokazPlan(i){
+  clearTimeout(tPlan); $('plan').replaceChildren(el('h2', kanaly[i].name));
+  tPlan=setTimeout(async () => { try {
+    const p=await (await fetch('/program?id='+encodeURIComponent(kanaly[i].id))).json(); if (i!==wyb) return;
+    if (!p.length) $('plan').append(el('div','Brak programu dla tego kanału'));
+    p.forEach(w=>{ const d=el('div',null,w[0]*1000<=Date.now()?'teraz':''); d.append(el('b',godz(w[0])), el('span',w[2]+(w[3]?'  · '+w[3]:''))); $('plan').append(d); });
+  } catch(e){} }, 250);
+}
+const nazwa = i => (i+1)+'  '+kanaly[i].name;
+const otwarty = () => panel.classList.contains('on');
+
+function zaznacz(i){
+  wyb=(i+kanaly.length)%kanaly.length;
+  [...lista.children].forEach((e,n)=>{ e.classList.toggle('wyb',n===wyb); e.classList.toggle('gra',n===gra); });
+  lista.children[wyb].scrollIntoView({block:'center'}); pokazPlan(wyb);
+}
+function pokaz(){ zamknijOkna(); panel.classList.add('on'); zaznacz(gra>=0?gra:0); budz(); }
+function ukryj(){ panel.classList.remove('on'); clearTimeout(tPanel); }
+function budz(){ clearTimeout(tPanel); tPanel=setTimeout(()=>{ if (gra>=0) ukryj(); }, 15000); }
+
+// ---- EPG: siatka 3 godzin, gora/dol kanal, lewo/prawo czas, OK wlacza ----
+const EPG_W=10, EPG_OKNO=10800, EPG_X=340, EPG_SZ=1500;
+let epgWyb=0, epgOd=0, epgDane={}, epgNr=0, tEpg;
+const epgOn = () => $('epg').classList.contains('on');
+const polgodz = () => Math.floor(Date.now()/1800000)*1800;
+function pokazEpg(){ ukryj(); zamknijOkna(); epgWyb=Math.max(0,gra); epgOd=polgodz(); epgDane={}; $('epg').classList.add('on'); rysujEpg(); wezEpg(); }
+function ukryjEpg(){ $('epg').classList.remove('on'); clearTimeout(tEpg); }
+async function wezEpg(){ const nr=++epgNr;
+  try { const d=await (await fetch('/siatka?od='+epgOd)).json(); if (nr===epgNr){ epgDane=d; rysujEpg(); } } catch(e){} }
+function czasEpg(o){ const n=Math.min(polgodz()+86400, Math.max(polgodz(), epgOd+o*3600)); if (n!==epgOd){ epgOd=n; wezEpg(); } }
+function rysujEpg(){
+  if (!epgOn()) return;
+  clearTimeout(tEpg); tEpg=setTimeout(ukryjEpg, 60000);
+  const r=$('epg'), x = s => EPG_X+(s-epgOd)/EPG_OKNO*EPG_SZ, teraz=Date.now()/1000, g=el('div',null,'w g');
+  g.append(el('div', new Date(epgOd*1000).toLocaleDateString('pl',{weekday:'short',day:'numeric',month:'numeric'})));
+  for (let s=epgOd; s<epgOd+EPG_OKNO; s+=1800){ const d=el('div',godz(s)); d.style.left=x(s)+'px'; g.append(d); }
+  r.replaceChildren(g);
+  const pierwszy=Math.max(0, Math.min(kanaly.length-EPG_W, epgWyb-EPG_W/2));
+  for (let i=pierwszy; i<Math.min(kanaly.length,pierwszy+EPG_W); i++){
+    const w=el('div',null,'w'+(i===epgWyb?' wyb':'')+(i===gra?' gra':'')), n=el('div',null,'n');
+    n.append(el('b',i+1), kanaly[i].name); w.append(n); w.onclick=()=>{ ukryjEpg(); if (i!==gra || bledy) graj(i); };
+    const p=(epgDane[kanaly[i].id]||[]).filter(q=>q[0]<epgOd+EPG_OKNO && q[1]>epgOd);
+    p.forEach(q=>{ const a=Math.max(q[0],epgOd), b=Math.min(q[1],epgOd+EPG_OKNO), d=el('div',q[2],'p'+(q[0]<=teraz && q[1]>teraz?' teraz':''));
+      d.style.left=x(a)+'px'; d.style.width=Math.max(4,x(b)-x(a)-4)+'px'; d.append(el('small',godz(q[0])+'–'+godz(q[1])+(q[3]?'  '+q[3]:''))); w.append(d); });
+    if (!p.length){ const d=el('div','brak programu','p'); d.style.left=EPG_X+'px'; d.style.width=EPG_SZ-4+'px'; w.append(d); }
+    r.append(w);
+  }
+  if (teraz>=epgOd && teraz<epgOd+EPG_OKNO){ const l=el('div'); l.id='epgLinia'; l.style.left=40+x(teraz)+'px'; l.style.height=88*EPG_W+'px'; r.append(l); }
+  const h=el('div','▲▼ kanał    ◀▶ czas    Enter włącz    F2 / Esc zamknij'); h.id='epgPomoc'; r.append(h);
+  const gz=el('div'); gz.id='epgGuziki'; gz.append(guzik('◀ wcześniej',()=>czasEpg(-1)), guzik('później ▶',()=>czasEpg(1)), guzik('Zamknij',ukryjEpg)); r.append(gz);
+}
+function klawiszEpg(k, powt){
+  const n=kanaly.length, idz = o => { epgWyb=(epgWyb+o+n)%n; rysujEpg(); };
+  if (k==='ArrowUp') idz(-1); else if (k==='ArrowDown') idz(1);
+  else if (k==='PageUp'){ epgWyb=Math.max(0,epgWyb-EPG_W); rysujEpg(); }
+  else if (k==='PageDown'){ epgWyb=Math.min(n-1,epgWyb+EPG_W); rysujEpg(); }
+  else if (k==='ArrowLeft') czasEpg(-1); else if (k==='ArrowRight') czasEpg(1);
+  else if (k==='Enter'){ if (!powt){ ukryjEpg(); if (epgWyb!==gra || bledy) graj(epgWyb); } }
+  else if (['Escape','Backspace','GoBack','BrowserBack'].includes(k)) ukryjEpg();
+  else return false;
+  return true;
+}
+// litery na lewej polowie pilota = kafelki na tablecie (QWER / ASDF / ZXCV)
+async function ulubiony(nr){
+  try { const id=(await (await fetch('/ulubione')).json())[nr], i=kanaly.findIndex(c=>String(c.id)===id);
+    if (i<0) return osd('Pusty kafelek');
+    ukryj(); ukryjEpg(); zamknijOkna(); if (i!==gra || bledy) graj(i); else osdKanal(i);
+  } catch(e){} }
+
+function filtr(typ, z){
+  z.uris=z.uris.map(u => u.startsWith(location.origin) || !/^https?:/.test(u) ? u
+    : location.origin+'/p/'+u.replace(/^https?:\/\//,''));
+}
+// ---- wygasla sesja WP: kod do zalogowania ----
+let logBylo='';
+function pokazLogowanie(v){
+  const nowe=JSON.stringify(v||null); if (nowe===logBylo) return;
+  const wrocilo=logBylo.includes('"kod"') && !v; logBylo=nowe;
+  const r=$('logowanie'); r.classList.toggle('on', !!v); r.replaceChildren();
+  if (v && v.kod) r.append(el('div','Zaloguj się do WP Pilota. Na telefonie lub komputerze wejdź na:'), el('b',v.url), el('div','i wpisz kod:'),
+    el('b',v.kod,'kod'), el('small','Po zatwierdzeniu telewizja włączy się sama. Gdy kod wygaśnie, pojawi się nowy.'));
+  else if (v) r.append(el('div', v.info));
+  if (wrocilo && kanaly.length && wolno()){ bledy=0; graj(gra<0?0:gra); }
+}
+// ---- telewizor wylaczony / stop / ogladanie na tablecie (trybem zarzadza panel) ----
+let tryb='gra', trybNr=0;
+const wolno = () => tryb==='gra' || tryb==='tablet';
+function stosujTryb(t, powod){
+  if (!t || t===tryb) return;
+  const grala=wolno(); tryb=t; trybNr++;
+  if (!wolno()){
+    ++proba; cel=-1; clearTimeout(tZmiana); clearTimeout(tPonow); player.unload().catch(()=>{});
+    ukryj(); ukryjEpg(); osd(t==='yt' ? 'YouTube...' : t==='kal' ? 'Kalendarz...' : powod || 'Zatrzymano', t==='brak' ? 2000 : 0);
+  } else if (!grala) graj(gra<0?0:gra);
+  if (t==='yt') location.replace('/yt');
+  setTimeout(stan, 150);
+}
+const ustawOdtwarzacz = () => player.configure({restrictions:{maxHeight:jakosc()}, streaming:{bufferingGoal:20, rebufferingGoal:4}});
+async function graj(i){
+  clearTimeout(tZmiana); clearTimeout(tPonow);
+  if (!wolno()){
+    gra=i; localStorage.kanal=kanaly[i].id;
+    if (tryb==='brak'){ osdKanal(i); return stan(); }   // tylko zapamietaj, wlaczy sie z telewizorem
+    tryb='gra'; trybNr++; fetch('/tryb?v=gra').catch(()=>{});
+  }
+  const nr=++proba; gra=i; localStorage.kanal=kanaly[i].id;
+  osd(nazwa(i)+' ...', 0);
+  try {
+    await player.unload();
+    if (nr!==proba) return;
+    const inf=await (await fetch('/info?cid='+encodeURIComponent(kanaly[i].id))).json();
+    if (nr!==proba) return;
+    if (!inf.ok || !inf.manifest) throw new Error('brak strumienia');
+    player.resetConfiguration(); ustawOdtwarzacz();      // samo servers:{} nie kasuje poprzedniego kodowania
+    if (inf.drm && inf.licencja) player.configure({drm:{servers:{'com.widevine.alpha': location.origin+'/p/'+inf.licencja.replace(/^https?:\/\//,'')}}});
+    await player.load(inf.manifest);
+    if (nr!==proba) return;
+    wideo.play().catch(()=>{});
+    bledy=0; osdKanal(i);
+  } catch(e){ if (nr===proba) blad(e.code||e.message||e); }
+}
+let bezWv=false;
+function blad(k){
+  if (bezWv && /^6\d\d\d$/.test(k)){ bledy=5; osd(nazwa(gra)+': kanał kodowany, a w Brave jest wyłączone Widevine. Zamknij program (F9) i uruchom plik 2-Wlacz-Widevine', 0); return; }
+  if (++bledy>4){ osd(nazwa(gra)+': nie działa ('+k+')', 0); return; }
+  osd(nazwa(gra)+': ponawiam... ('+k+')', 0);
+  clearTimeout(tPonow); tPonow=setTimeout(()=>graj(gra), 3000*bledy);
+}
+// szybkie przeskakiwanie: laduje dopiero ostatni wybrany kanal
+let cel=-1;
+function skocz(o){
+  cel=((cel>=0?cel:gra)+o+kanaly.length)%kanaly.length;
+  osdKanal(cel); clearTimeout(tZmiana);
+  tZmiana=setTimeout(()=>{ const c=cel; cel=-1; graj(c); }, 900);
+}
+function cyfra(c){
+  cyfry=(cyfry+c).slice(-3); osd(cyfry+'_', 0); clearTimeout(tCyfry);
+  tCyfry=setTimeout(()=>{ const n=+cyfry-1; cyfry='';
+    if (n>=0 && n<kanaly.length){ ukryj(); ukryjEpg(); graj(n); } else osd('Nie ma takiego kanału'); }, 1500);
+}
+const glos = d => fetch('/glos?d='+d).catch(()=>{});
+const ustawGlos = m => { wideo.volume=m.v/100; wideo.muted=m.cisza; };
+fetch('/glos').then(r=>r.json()).then(ustawGlos).catch(()=>{});
+// ---- mini PC: mysz, ulubione, ustawienia ----
+const jakosc = () => +(localStorage.jakosc||1080);
+function guzik(t, f, kl){ const b=el('button', t); b.tabIndex=-1; if (kl) b.append(el('small', kl)); b.onmousedown=e=>e.preventDefault(); b.onclick=e=>{ e.stopPropagation(); f(); }; return b; }
+const doYt = () => fetch('/tryb?v=yt').catch(()=>{});
+const doKal = () => fetch('/tryb?v=kal').then(()=>{ location.href='https://kalendarz.d4g.pl/'; }).catch(()=>{});
+const ulubOn = () => $('ulub').classList.contains('on'), ustOn = () => $('ust').classList.contains('on');
+function zamknijOkna(){ $('ulub').classList.remove('on'); $('ust').classList.remove('on'); $('wsparcie').classList.remove('on'); $('wsparcie').replaceChildren(); }
+// Wsparcie rozwoju: karuzela ofert w rogu ustawien. Wczytuje sie tylko przy otwartych ustawieniach; pusty adres = bez ofert.
+const OFERTY='https://api-allegro.d4g.pl/karuzela?osadz=1&ciemne=1&src=telewizja-pc';
+async function pokazWsparcie(){ const w=$('wsparcie'); if (!OFERTY || w.firstChild) return;
+  try { await fetch(OFERTY,{mode:'no-cors',signal:AbortSignal.timeout(6000)}); } catch(e){ return; }      // bez internetu nie pokazuj strony bledu
+  if (!ustOn() || w.firstChild) return;
+  const f=el('iframe'); f.src=OFERTY; f.title='Polecane oferty Allegro'; f.tabIndex=-1; f.referrerPolicy='no-referrer';
+  w.append(el('b','Wesprzyj rozwój aplikacji'), el('small','Kupując przez te linki, wspierasz program. Ciebie nic to nie kosztuje. Reklama: linki partnerskie Allegro.'), f); w.classList.add('on'); }
+addEventListener('blur', ()=>setTimeout(()=>{ if (document.activeElement && document.activeElement.tagName==='IFRAME'){ document.activeElement.blur(); focus(); } }, 0));      // klikniecie w oferty nie zabiera klawiszy
+const LIT='QWERASDFZXCV'; let ulub=[], ulubWyb=0;
+async function wezUlub(){ try { ulub=await (await fetch('/ulubione')).json(); } catch(e){} gwiazdki(); }
+let kolUlub=Promise.resolve();
+function zapiszUlub(){ gwiazdki(); if (ulubOn()) rysujUlub(); kolUlub=kolUlub.then(wyslijUlub); }
+async function wyslijUlub(){
+  try { const r=await fetch('/ulubione',{method:'POST',headers:{'X-TV':'1'},body:JSON.stringify(ulub)}); if (!r.ok) throw 0; } catch(e){ osd('Nie zapisałem ulubionych'); } }
+function gwiazdki(){ [...lista.children].forEach((d,i)=>{ const g=d.querySelector('.gw'), j=ulub.includes(String(kanaly[i].id)); g.textContent=j?'★':'☆'; g.classList.toggle('jest',j); }); }
+function gwiazdka(i){ const id=String(kanaly[i].id), n=ulub.indexOf(id);
+  if (n>=0){ ulub[n]=null; osd(kanaly[i].name+': usunięty z ulubionych'); }
+  else { let w=0; while (w<12 && ulub[w]) w++; if (w>11) return osd('Jest już 12 ulubionych. Najpierw usuń któryś'); while (ulub.length<w) ulub.push(null); ulub[w]=id; osd(kanaly[i].name+': ulubiony, klawisz '+LIT[w]); }
+  zapiszUlub(); }
+function pokazUlub(){ ukryj(); ukryjEpg(); zamknijOkna(); $('ulub').classList.add('on'); rysujUlub(); }
+function rysujUlub(){ const k=el('div'); k.id='kafle';
+  for (let n=0;n<12;n++){ const i=kanaly.findIndex(c=>String(c.id)===ulub[n]), d=el('div',null,'kaf'+(n===ulubWyb?' wyb':'')+(i>=0&&i===gra?' gra':'')); d.append(el('i',LIT[n]));
+    if (i>=0){ const t=(program[kanaly[i].id]||[])[0]; d.append(el('b',kanaly[i].name)); if (t) d.append(el('span',t[2]+'  '+godz(t[0])+'–'+godz(t[1]))); } else d.append(el('span','puste'));
+    d.onclick=()=>{ ulubWyb=n; ulubiony(n); }; k.append(d); }
+  const x=guzik('Zamknij',zamknijOkna); x.classList.add('x');
+  $('ulub').replaceChildren(el('h1','Ulubione'), x, k, el('div','Strzałki i Enter albo klawisz z literą. Delete usuwa. Dodawanie: lista kanałów, gwiazdka przy nazwie lub klawisz +','dol')); }
+let ustWyb=0, ustW=[];
+async function pokazUst(){ ukryj(); ukryjEpg(); zamknijOkna(); let h=0; try { tel=await (await fetch('/telefon')).json(); h=(await (await fetch('/wylacznik')).json()).h; } catch(e){}
+  const G=[0,1,2,3,4,6,8], ob=(co,o)=>fetch('/obraz?co='+co+'&d='+(o>0?'%2B':'-')).then(r=>r.json()).then(w=>{ obr=w; rysujUst(); });
+  ustW=[
+    {n:'Najwyższa jakość', w:()=>jakosc()+'p', f:()=>{ localStorage.jakosc=jakosc()===1080?720:1080; player.configure({restrictions:{maxHeight:jakosc()}}); rysujUst(); }},
+    {n:'Wyłącz, gdy nikt nie używa pilota', w:()=>h?'po '+h+' godz.':'nigdy', f:o=>{ h=G[Math.max(0,Math.min(6,G.indexOf(h)+o))]; fetch('/wylacznik?h='+h); rysujUst(); }},
+    {n:'Ramka: boki', w:()=>obr.szer+'%', f:o=>ob('szer',o)}, {n:'Ramka: góra i dół', w:()=>obr.wys+'%', f:o=>ob('wys',o)}, {n:'Odsunięcie menu od krawędzi', w:()=>obr.nak+'%', f:o=>ob('nak',o)},
+    {n:'Sterowanie z telefonu', w:()=>tel.wl?'włączone':'wyłączone', f:async()=>{ try { tel=await (await fetch('/telefon',{method:'POST',headers:{'X-TV':'1'},body:JSON.stringify(!tel.wl)})).json(); if (tel.blad) osd('Nie udało się włączyć sterowania z telefonu',4000); } catch(e){} if (ustOn()) rysujUst(); }},
+    {n:'Zakładki YouTube', b:'Otwórz', f:()=>fetch('/tryb?v=yt').then(()=>{ location.replace('/yt?ust'); }).catch(()=>{})},
+    {n:'Schowaj na pasek zadań', b:'Minimalizuj', f:()=>fetch('/minimalizuj',{method:'POST',headers:{'X-TV':'1'}}).then(r=>r.json()).then(w=>{ if (!w.ok) throw 0; zamknijOkna(); }).catch(()=>osd('Nie udało się zminimalizować',4000))}];
+  $('ust').classList.add('on'); rysujUst(); pokazWsparcie(); }
+let tel={}, pewny=0;
+setInterval(async()=>{ if (!ustOn() || !tel.wl) return; try { const w=await (await fetch('/telefon')).json(); if (w.pin!==tel.pin||w.adres!==tel.adres){ tel=w; rysujUst(); } } catch(e){} }, 3000);
+function zamknijProgram(){ if (Date.now()-pewny>4000){ pewny=Date.now(); osd('Jeszcze raz, żeby zamknąć program',4000); return; }
+  osd('Zamykam...',0); player.unload().catch(()=>{}); fetch('/zamknij',{method:'POST',headers:{'X-TV':'1'}}).catch(()=>{}); }
+const KLAW=[['▲ ▼','kanał'],['◀ ▶','głośność'],['Enter / F1','lista kanałów'],['U','ulubione'],['Q…V','kanał ulubiony'],['0–9','numer kanału'],['F2','program TV'],['F3','YouTube'],['F4','kalendarz i powrót'],['spacja','pauza'],['F9','te ustawienia'],['Esc','zamknij okno']];
+function rysujUst(){ const x=guzik('Zamknij',zamknijOkna), kl=el('div'); x.classList.add('x'); kl.id='klawisze';
+  KLAW.forEach(([a,b])=>{ const d=el('div'); d.append(el('b',a),'  '+b); kl.append(d); });
+  $('ust').replaceChildren(el('h1','Ustawienia'), x, ...ustW.map((u,i)=>{ const d=el('div',null,'wiersz'+(i===ustWyb?' wyb':'')); d.append(el('span',u.n)); if (u.b) d.append(guzik(u.b,u.f)); else d.append(guzik('−',()=>{ustWyb=i;u.f(-1);}), el('b',u.w()), guzik('+',()=>{ustWyb=i;u.f(1);})); return d; }));
+  const z=el('div',null,'wiersz'+(ustWyb===ustW.length?' wyb':'')); z.append(el('span','Zamknij program'), guzik('Zamknij',zamknijProgram)); $('ust').append(z); if (tel.wl){ const t=el('div','Telefon w tej samej sieci: otwórz w przeglądarce ','dol'); t.id='telinfo'; t.append(el('b',tel.adres),' i wpisz PIN ',el('b',tel.pin)); $('ust').append(t); }
+  $('ust').append(el('div','▲▼ wybór    ◀▶ zmiana    Enter na „Zamknij program”','dol'), kl); }
+// zwraca true, gdy otwarte okno samo obsluzylo klawisz
+function klawiszOkna(k, powt){
+  const wroc=['Escape','Backspace','GoBack','BrowserBack'].includes(k);
+  if (ustOn()){ const n=ustW.length+1;
+    if (wroc || k==='F9') zamknijOkna(); else if (k==='ArrowUp'||k==='ArrowDown'){ ustWyb=(ustWyb+(k==='ArrowUp'?n-1:1))%n; rysujUst(); }
+    else if ((k==='ArrowLeft'||k==='ArrowRight') && ustW[ustWyb]){ if (!ustW[ustWyb].b) ustW[ustWyb].f(k==='ArrowLeft'?-1:1); }
+    else if (k==='Enter' && !powt){ if (ustWyb===n-1) zamknijProgram(); else ustW[ustWyb].f(1); } else return false;
+    return true; }
+  if (ulubOn()){
+    if (wroc) zamknijOkna(); else if (k==='ArrowLeft') ulubWyb=(ulubWyb+11)%12; else if (k==='ArrowRight') ulubWyb=(ulubWyb+1)%12; else if (k==='ArrowUp') ulubWyb=(ulubWyb+8)%12; else if (k==='ArrowDown') ulubWyb=(ulubWyb+4)%12;
+    else if (k==='Enter'){ if (!powt) ulubiony(ulubWyb); } else if (k==='Delete'){ if (ulub[ulubWyb]){ ulub[ulubWyb]=null; zapiszUlub(); } } else return false;
+    if (ulubOn()) rysujUlub(); return true; }
+  return false; }
+$('pasek').append(guzik('Kanały',()=>otwarty()?ukryj():pokaz(),'F1'), guzik('Ulubione',()=>ulubOn()?zamknijOkna():pokazUlub(),'U'), guzik('Program',()=>epgOn()?ukryjEpg():pokazEpg(),'F2'), guzik('Kanał −',()=>skocz(-1),'▼'), guzik('Kanał +',()=>skocz(1),'▲'),
+  guzik('Ciszej',()=>glos('down'),'◀'), guzik('Głośniej',()=>glos('up'),'▶'), guzik('Wycisz',()=>glos('mute'),'M'), guzik('Pauza',()=>pauza(),'spacja'), guzik('YouTube',doYt,'F3'), guzik('Kalendarz',doKal,'F4'), guzik('Ustawienia',pokazUst,'F9'));
+let kolko=0;
+addEventListener('wheel', e => { akt(); if (e.ctrlKey){ e.preventDefault(); return; } if (otwarty()){ budz(); return; }
+  if (Date.now()-kolko<70) return; kolko=Date.now(); const d=e.deltaY>0?1:-1;
+  if (epgOn()){ epgWyb=Math.max(0,Math.min(kanaly.length-1,epgWyb+d*3)); rysujEpg(); } else if (!ulubOn() && !ustOn()) glos(d>0?'down':'up'); }, {passive:false});
+function pauza(){ if (tryb==='stop') return graj(gra<0?0:gra); if (!wolno()) return; if (wideo.paused){ wideo.play(); osd('▶'); } else { wideo.pause(); osd('❚❚', 0); } }
+
+let aktOst=0;
+function akt(){ if (Date.now()-aktOst>1000){ aktOst=Date.now(); fetch('/akt').catch(()=>{}); } }   // wylacznik czasowy
+addEventListener('pointerdown', akt, true);
+addEventListener('keydown', e => {
+  if (['Shift','Control','Alt','Meta','AltGraph','CapsLock'].includes(e.key)) return;
+  akt();
+  if (!kanaly.length || e.ctrlKey || e.altKey || e.metaKey) return;
+  const k=e.key, o=otwarty(); 
+  if (o) budz();
+  const lit=['KeyQ','KeyW','KeyE','KeyR','KeyA','KeyS','KeyD','KeyF','KeyZ','KeyX','KeyC','KeyV'].indexOf(e.code);
+  if (klawiszOkna(k, e.repeat)) {}
+  else if (k==='F9'){ if (!e.repeat) pokazUst(); }
+  else if (e.code==='KeyU'){ if (!e.repeat) ulubOn() ? zamknijOkna() : pokazUlub(); }
+  else if (e.code==='KeyM'){ if (!e.repeat) glos('mute'); }
+  else if (k==='+' && o){ if (!e.repeat) gwiazdka(wyb); }
+  else if (k==='F2'){ if (!e.repeat) epgOn() ? ukryjEpg() : pokazEpg(); }
+  else if (k==='F3'){ if (!e.repeat) doYt(); }
+  else if (k==='F4'){ if (!e.repeat) doKal(); }
+  else if (k==='F1' || k==='Tab'){ if (!e.repeat){ ukryjEpg(); o ? ukryj() : pokaz(); } }
+  else if (lit>=0){ if (!e.repeat) ulubiony(lit); }
+  else if (epgOn() && klawiszEpg(k, e.repeat)) {}
+  else if (/^[0-9]$/.test(k)) cyfra(k);
+  else if (k==='ArrowUp')   o ? zaznacz(wyb-1) : skocz(1);
+  else if (k==='ArrowDown') o ? zaznacz(wyb+1) : skocz(-1);
+  else if (k==='PageUp')    o ? zaznacz(Math.max(0,wyb-8)) : skocz(1);
+  else if (k==='PageDown')  o ? zaznacz(Math.min(kanaly.length-1,wyb+8)) : skocz(-1);
+  else if (k==='ChannelUp' || k==='MediaTrackNext') skocz(1);
+  else if (k==='ChannelDown' || k==='MediaTrackPrevious') skocz(-1);
+  else if (k==='Enter' || k==='Select'){ if (!e.repeat){ if (o){ ukryj(); if (wyb!==gra || bledy) graj(wyb); } else pokaz(); } }
+  else if (k==='AudioVolumeUp' || (k==='ArrowRight' && !o)) glos('up');
+  else if (k==='AudioVolumeDown' || (k==='ArrowLeft' && !o)) glos('down');
+  else if (k==='AudioVolumeMute') glos('mute');
+  else if (k==='ArrowRight') {}
+  else if (k==='ContextMenu'){ if (!o) pokaz(); }
+  else if (['ArrowLeft','Escape','Backspace','GoBack','BrowserBack'].includes(k)) ukryj();
+  else if (k===' ' || k==='MediaPlayPause') pauza();
+  else { fetch('/klawisz?k='+encodeURIComponent(k+' / '+e.code)).catch(()=>{}); }
+  // blokuje tez skroty Firefoksa (np. F7 otwiera okienko, ktore zabiera OK)
+  e.preventDefault(); e.stopPropagation();
+}, true);
+addEventListener('contextmenu', e => { e.preventDefault(); if (kanaly.length && !otwarty()) pokaz(); });
+wideo.addEventListener('click', () => { if (otwarty()) ukryj(); else if (kanaly.length) pokaz(); });
+addEventListener('mousemove', e => { document.body.classList.remove('cicho'); const nad=e.target.closest && e.target.closest('#pasek');
+  $('pasek').classList.toggle('on', !!kanaly.length && !otwarty() && !epgOn() && !ulubOn() && !ustOn());
+  clearTimeout(tMysz); tMysz=setTimeout(()=>{ document.body.classList.add('cicho'); $('pasek').classList.remove('on'); }, nad ? 15000 : 3500); });
+
+// pomiar plynnosci do odczytu przez SSH
+function stan(){ const q=wideo.getVideoPlaybackQuality(), nr=trybNr;
+  fetch('/stan?s='+encodeURIComponent(JSON.stringify({kanal:gra>=0?kanaly[gra].name:'', id:gra>=0?kanaly[gra].id:null, klatki:q.totalVideoFrames,
+    zgubione:q.droppedVideoFrames, wys:wideo.videoHeight, pauza:wideo.paused, panel:otwarty(), epg:epgOn(), epgWyb, wyb,
+    bufor: wideo.buffered.length ? +(wideo.buffered.end(wideo.buffered.length-1)-wideo.currentTime).toFixed(1) : 0,
+    osd: osdEl.classList.contains('on')?osdEl.textContent:''})))
+    .then(r=>r.json()).then(w=>{ pokazLogowanie(w.logowanie); if (nr===trybNr && player && kanaly.length) stosujTryb(w.tryb); }).catch(()=>{}); }
+setInterval(stan, 3000);
+
+// polecenia z panelu na tablecie
+// Firefox po zmianie Wi-Fi potrafi zerwac to polaczenie na dobre, wiec sami pilnujemy i laczymy od nowa
+let zdarzenia, slychac=0;
+function polacz(){ if (zdarzenia) zdarzenia.close(); slychac=Date.now(); zdarzenia=new EventSource('/zdarzenia'); zdarzenia.onmessage=polecenie; }
+setInterval(()=>{ if (zdarzenia.readyState===2 || Date.now()-slychac>12000) polacz(); }, 2000);
+const polecenie = e => {
+  slychac=Date.now();
+  const m=JSON.parse(e.data);
+  if (m.c==='zyje') return;
+  if (m.c==='obraz') return ustawObraz(m.w, true);
+  if (m.c==='glos'){ ustawGlos(m); osd(m.cisza ? 'Wyciszone' : 'Głośność '+m.v+'%', 2000); }
+  else if (m.c==='logowanie') pokazLogowanie(m.v);
+  else if (!kanaly.length) return;
+  else if (m.c==='tryb') stosujTryb(m.v, m.powod);
+  else if (m.c==='ostrzezenie'){ if (m.t) osd(m.t, 125000); else osdEl.classList.remove('on'); }
+  else if (m.c==='graj'){ const i=kanaly.findIndex(c=>String(c.id)===m.v); if (i>=0){ ukryj(); ukryjEpg(); graj(i); } }
+  else if (m.c==='klawisz') document.body.dispatchEvent(new KeyboardEvent('keydown',{key:m.v,bubbles:true,cancelable:true}));
+  else if (m.c==='ulubione'){ ulub=m.w; gwiazdki(); if (ulubOn()) rysujUlub(); }
+  else if (m.c==='skocz') skocz(+m.v);
+  else if (m.c==='pauza') pauza();
+  else if (m.c==='lista') otwarty() ? ukryj() : pokaz();
+  setTimeout(stan, 150);
+};
+polacz();
+
+(async () => {
+  osd('Ładuję kanały...', 0);
+  if (!window.shaka || !window.muxjs){ osd('Czekam na internet...', 0); setTimeout(()=>location.reload(), 5000); return; }   // odtwarzacz wczytuje sie z sieci
+  shaka.polyfill.installAll();
+  try { await navigator.requestMediaKeySystemAccess('com.widevine.alpha',[{initDataTypes:['cenc'],videoCapabilities:[{contentType:'video/mp4;codecs="avc1.42E01E"'}]}]); }
+  catch(e){ bezWv=true; }
+  player=new shaka.Player(wideo);
+  ustawOdtwarzacz();
+  player.getNetworkingEngine().registerRequestFilter(filtr);
+  player.addEventListener('error', e => { if (e.detail && e.detail.severity===2) blad(e.detail.code); });
+  while (true){           // przy wygaslej sesji lista jest pusta az do zalogowania
+    try { kanaly=await (await fetch('/channels')).json(); } catch(e){}
+    if (kanaly.length) break;
+    osdEl.classList.remove('on'); await new Promise(r=>setTimeout(r,1500));
+  }
+  kanaly.forEach((c,i) => { const d=document.createElement('div'); d.className='kanal';
+    const b=document.createElement('b'); b.textContent=i+1; const g=el('span','☆','gw'); g.title='ulubiony'; g.onclick=e=>{ e.stopPropagation(); gwiazdka(i); }; d.append(b, g, c.name, document.createElement('small'));
+    d.onclick=()=>{ ukryj(); graj(i); }; lista.append(d); });
+  wezUlub(); await wezProgram();
+  const s=decodeURIComponent(location.hash.slice(1)).toLowerCase();
+  let i=s ? kanaly.findIndex(c=>c.name.toLowerCase().includes(s)) : -1;
+  if (i<0) i=kanaly.findIndex(c=>String(c.id)===localStorage.kanal);
+  if (location.search==='?tv'){ await fetch('/tryb?v=gra').catch(()=>{}); history.replaceState(0,'','/'); }
+  try { const w=await (await fetch('/tryb?start=1')).json(), n=kanaly.findIndex(c=>String(c.id)===w.kanal); tryb=w.tryb==='kal' ? 'gra' : w.tryb||'gra'; if (w.tryb==='kal') fetch('/tryb?v=gra'); if (n>=0) i=n; } catch(e){}
+  if (tryb==='yt') return location.replace('/yt');
+  gra=i<0?0:i;
+  if (wolno()) graj(gra); else osd('Zatrzymano', tryb==='stop' ? 0 : 2000);
+})().catch(e => osd('Błąd startu: '+e, 0));
+</script>
+</body>
+</html>

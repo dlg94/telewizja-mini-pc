@@ -1,0 +1,3 @@
+[{"id": 1, "priority": 1,
+  "action": {"type": "modifyHeaders", "requestHeaders": [{"header": "user-agent", "operation": "set", "value": "Mozilla/5.0 (PS4; Leanback Shell) Gecko/20100101 Firefox/65.0 LeanbackShell/01.00.01.75 Sony PS4/ (PS4, , no, CH)"}]},
+  "condition": {"regexFilter": "^https://www\\.youtube\\.com/tv", "resourceTypes": ["main_frame"]}}]

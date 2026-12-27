@@ -1,0 +1,33 @@
+﻿TELEWIZJA NA MINI PC (WP Pilot + YouTube w Brave)
+
+Co musi byc na mini PC: Windows 10/11, Brave (brave.com), Python 3 (winget install Python.Python.3.12).
+
+1. Skopiuj caly folder mini-pc na mini PC, bez podfolderu "dane", jesli jest.
+2. Uruchom 1-Instaluj. Na pulpicie pojawi sie skrot Telewizja.
+3. Uruchom 2-Wlacz-Widevine i w Brave wlacz Widevine (raz, do kanalow kodowanych).
+4. Uruchom Telewizja. Na ekranie bedzie kod: wpisz go na telefonie i zatwierdz.
+5. Autostart-wlacz uruchamia telewizje razem z komputerem.
+
+KLAWISZE
+gora / dol          kanal            lewo / prawo    glosnosc
+Enter albo F1       lista kanalow    U               ulubione
+Q W E R / A S D F / Z X C V          kanal ulubiony
+0-9                 numer kanalu     spacja          pauza
+F2 program TV       F3 YouTube       F4 kalendarz i powrot
+F9 ustawienia       M wycisz         Esc zamknij okno
+W calym YouTube: F1 telewizja, F3 zakladki, PageUp / PageDown glosnosc.
+
+MYSZ
+Rusz mysza: na dole pojawia sie pasek przyciskow. Kolko zmienia glosnosc, klikniecie otwiera liste kanalow.
+Na YouTube prawy przycisk myszy to wstecz.
+Gwiazdka przy kanale na liscie dodaje go do ulubionych.
+
+TELEFON
+Ustawienia (F9), Sterowanie z telefonu: wlacz. Na ekranie pojawi sie adres i PIN. Telefon musi byc w tym samym Wi-Fi.
+Raz uruchom 5-Telefon-zapora i kliknij Tak: bez tego zapora Windows moze blokowac telefon. PIN wpisuje sie raz na kazdym telefonie.
+
+Minimalizacja: Ustawienia, Minimalizuj. Powrot: ikona Brave na pasku zadan albo Alt+Tab. Dzwiek gra dalej.
+Zamykanie: Ustawienia, Zamknij program (dwa razy) albo Alt+F4.
+Zakladki YouTube: na ekranie YouTube przycisk Ustawienia albo F9. Bez wlaczania telewizji: skrot Zakladki YouTube
+na pulpicie - wklej linki do kanalow lub filmow, po jednym w linii, i nacisnij Dodaj do zakladki.
+Logowanie i ustawienia sa w podfolderze "dane" - nie wysylaj go nikomu.
