@@ -1,0 +1,18 @@
+﻿Ten program zamienia komputer podłączony do telewizora w prosty odbiornik: kanały z Twojego konta WP Pilot, program TV, YouTube, CDA oraz własne filmy, muzyka i zdjęcia.
+
+CO SIĘ ZARAZ STANIE
+
+1. Instalator skopiuje program na Twoje konto Windows. Nie potrzebuje uprawnień administratora.
+
+2. Potem otworzy się okno „Przygotowanie telewizji”. Pokaże, czego brakuje, i pomoże to doinstalować:
+   - Brave: przeglądarka, w której działa telewizja (konieczna),
+   - Widevine: do kanałów kodowanych, np. TVN,
+   - VLC: do własnych plików, których nie zagra Brave,
+   - zgoda zapory, jeśli chcesz sterować telefonem.
+
+3. Po włączeniu telewizji zobaczysz kod do WP Pilota. Wpisz go na telefonie i zatwierdź. Robisz to raz.
+
+CZEGO POTRZEBUJESZ
+Windows 10 lub 11, internet i konto WP Pilot.
+
+Projekt nieoficjalny, niezwiązany z Wirtualną Polską, YouTube, CDA, Brave ani VideoLAN. Sprawdź regulaminy usług, z których korzystasz.

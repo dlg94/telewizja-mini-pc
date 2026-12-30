@@ -11,7 +11,7 @@ K = {"plik": None, "serwer": None, "maks": 12, "s": None, "zle": 0, "stop": 0.0}
 U = {"wl": False, "pin": "", "klucz": ""}
 BLOKADA = threading.RLock()
 POLECENIA = ("graj", "skocz", "pauza", "klawisz", "ytgraj", "ytzak", "ytlista", "ytskok", "ytprzewin", "ytcaly")
-KLAWISZE = ("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "F1", "F2", "F4")
+KLAWISZE = ("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "F1", "F2", "F7")
 
 
 def nowy_pin():
@@ -97,7 +97,7 @@ def zmiana(co, d):
         return program("/polecenie", {"c": c, "v": v})
     if co == "glos" and d["d"] in ("up", "down", "mute"):
         return program("/glos", {"d": d["d"]})
-    if co == "tryb" and d["v"] in ("gra", "stop", "yt"):
+    if co == "tryb" and d["v"] in ("gra", "stop", "yt", "pliki"):
         return program("/tryb", {"v": d["v"]})
     if co in ("ulubione", "yt/ustawienia", "yt/sprawdz"):
         return program("/" + co, tresc=d)

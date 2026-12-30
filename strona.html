@@ -10,6 +10,7 @@ const KARTY=new BroadcastChannel('telewizja'), jestem=()=>{ if (!document.hidden
 KARTY.onmessage=e=>{ if (e.data==='kto') jestem(); else if (document.hidden) location.replace('about:blank'); };
 jestem(); if (document.hidden) KARTY.postMessage('kto'); document.addEventListener('visibilitychange', jestem);
 </script>
+<script src="/nowosci.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mux.js@6/dist/mux.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/shaka-player@4.13.25/dist/shaka-player.compiled.js"></script>
 <style>
@@ -72,7 +73,7 @@ jestem(); if (document.hidden) KARTY.postMessage('kto'); document.addEventListen
   /* mini PC: przyciski dla myszy, ulubione i ustawienia */
   #pasek { position:fixed; left:0; right:0; bottom:0; display:flex; justify-content:center; gap:12px; padding:22px; background:#111d; border-radius:16px; opacity:0; visibility:hidden; transition:opacity .2s; }
   #panel.on ~ #pasek, #epg.on ~ #pasek, .okno.on ~ #pasek { display:none; }
-  #pasek.on { opacity:1; visibility:visible; }
+  #pasek.on { opacity:1; visibility:visible; } #pasek { gap:8px; flex-wrap:wrap; } #pasek button { padding:16px 9px; font-size:24px; }
   button { font:bold 26px Arial,sans-serif; color:#fff; background:#2b303a; border:0; border-radius:10px; padding:16px 20px; cursor:pointer; white-space:nowrap; }
   button:hover { background:#b0202a; }
   button small { display:block; font-size:18px; color:#ffd54a; margin-top:6px; font-weight:normal; }
@@ -86,10 +87,19 @@ jestem(); if (document.hidden) KARTY.postMessage('kto'); document.addEventListen
   .kaf i { position:absolute; left:16px; top:10px; font:bold 24px Arial; color:#ffd54a; } .kaf.gra b { color:#ff6b75; }
   .wiersz { display:flex; align-items:center; font-size:32px; padding:10px 20px; border-radius:10px; width:1150px; } .wiersz.wyb { background:#5a1d24; }
   .wiersz span { flex:1; } .wiersz b { width:330px; text-align:center; } .wiersz button { min-width:70px; }
-  #klawisze { position:absolute; right:70px; top:140px; width:500px; font-size:25px; line-height:1.75; color:#ccc; } #klawisze b { color:#ffd54a; } #telinfo { color:#fff; } #telinfo b { color:#ffd54a; }
+  #klawisze { position:absolute; right:70px; top:140px; width:500px; font-size:25px; line-height:1.36; color:#ccc; } #klawisze b { color:#ffd54a; } #telinfo { color:#fff; } #telinfo b { color:#ffd54a; }
   #wsparcie { position:absolute; right:70px; bottom:22px; width:610px; display:none; } #ust.on ~ #wsparcie.on { display:block; }
   #wsparcie b { display:block; font-size:25px; color:#ffd54a; } #wsparcie small { display:block; font-size:18px; color:#aaa; margin:4px 0 8px; }
   #wsparcie iframe { width:610px; height:300px; border:0; display:block; color-scheme:light; }
+  #powt { padding:40px 70px; } #powt h1 { margin:0 0 18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:1450px; }
+  #pwZak { display:flex; gap:12px; margin-bottom:18px; padding:5px; border:3px solid transparent; border-radius:14px; width:max-content; } #pwZak.wyb { border-color:#fff; } #pwZak .jest { background:#b0202a; }
+  #pwKafle { display:grid; grid-template-columns:repeat(5,1fr); grid-auto-rows:232px; gap:14px; height:726px; overflow-y:auto; scrollbar-width:none; align-content:start; } #pwKafle p { grid-column:1/-1; font-size:32px; color:#bbb; }
+  .pk { background:#1c1f26; border:5px solid transparent; border-radius:12px; overflow:hidden; cursor:pointer; min-width:0; } .pk.wyb { border-color:#fff; background:#5a1d24; }
+  .pk b, .pk span { display:block; padding:0 12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .pk b { font-size:26px; margin-top:8px; } .pk span { font-size:20px; color:#bbb; margin-top:4px; }
+  .pi { position:relative; height:150px; background:#2b303a; } .pi img { width:100%; height:100%; object-fit:cover; object-position:50% 25%; display:block; } .pi i { position:absolute; left:0; bottom:0; height:8px; background:#ff5560; }
+  #pwOpis { margin-top:14px; height:104px; overflow:hidden; font-size:23px; line-height:1.3; color:#ccc; } #pwOpis b { display:block; color:#ffd54a; font-size:22px; margin-bottom:5px; white-space:nowrap; } #pwOpis small { font-size:24px; } #pwOpis div { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  #postep { position:fixed; left:120px; right:120px; bottom:130px; display:none; align-items:center; gap:26px; padding:20px 28px; background:#111d; border-radius:14px; font-size:30px; } #postep.on { display:flex; } .okno.on ~ #postep, #panel.on ~ #postep, #epg.on ~ #postep { display:none; }
+  #postPasek { flex:1; height:22px; background:#444; border-radius:11px; overflow:hidden; cursor:pointer; } #postPasek i { display:block; height:100%; width:0; background:#ff5560; }
   .gw { float:right; padding:0 6px; color:#667; font-size:32px; } .gw.jest { color:#ffd54a; } .gw:hover { color:#fff; }
   #epg .p, #epg .n { cursor:pointer; }
   #epgGuziki { position:absolute; right:40px; bottom:8px; } #epgGuziki button { padding:10px 20px; margin-left:12px; }
@@ -103,7 +113,9 @@ jestem(); if (document.hidden) KARTY.postMessage('kto'); document.addEventListen
 <div id="epg"></div>
 <div id="ulub" class="okno"></div>
 <div id="ust" class="okno"></div>
+<div id="powt" class="okno"></div>
 <div id="wsparcie"></div>
+<div id="postep"><span id="postCzas"></span><div id="postPasek"><i></i></div></div>
 <div id="pasek"></div>
 <div id="osd"></div>
 <div id="logowanie"></div>
@@ -118,13 +130,16 @@ let tOsd, tZmiana, tPanel, tCyfry, tMysz, tPonow, bledy=0;
 function osd(t, ms=3500){ osdEl.textContent=t; osdEl.classList.add('on');
   clearTimeout(tOsd); if (ms) tOsd=setTimeout(()=>osdEl.classList.remove('on'), ms); }
 // ---- ramka i odsuniecie od krawedzi (ustawiane z panelu na tablecie) ----
+const CALY=matchMedia('(display-mode: fullscreen)');
+CALY.addEventListener('change', ()=>{ ustawObraz(); if (ustOn()) rysujUst(); });
 let tRamka, obr={szer:0, wys:0, nak:3};
 function ustawObraz(w, pokazRamke){
   if (w) obr=w;
   const s=document.documentElement, sw=innerWidth, sh=innerHeight;
   s.style.setProperty('--rx', obr.szer+'vw'); s.style.setProperty('--ry', obr.wys+'vh');
   const x=(obr.szer+obr.nak)/100, y=(obr.wys+obr.nak)/100;
-  $('nak').style.transform='translate('+x*sw+'px,'+y*sh+'px) scale('+(1-2*x)*sw/1920+','+(1-2*y)*sh/1080+')';
+  let kx=(1-2*x)*sw/1920, ky=(1-2*y)*sh/1080; if (!CALY.matches) kx=ky=Math.min(kx,ky);      // w oknie bez rozciagania
+  $('nak').style.transform='translate('+(sw-1920*kx)/2+'px,'+(sh-1080*ky)/2+'px) scale('+kx+','+ky+')';
   if (!pokazRamke) return;
   Object.assign($('ramka').style, {left:obr.szer+'vw', right:obr.szer+'vw', top:obr.wys+'vh', bottom:obr.wys+'vh'});
   $('ramka').classList.add('on'); clearTimeout(tRamka); tRamka=setTimeout(()=>$('ramka').classList.remove('on'), 6000);
@@ -165,7 +180,7 @@ function zaznacz(i){
   [...lista.children].forEach((e,n)=>{ e.classList.toggle('wyb',n===wyb); e.classList.toggle('gra',n===gra); });
   lista.children[wyb].scrollIntoView({block:'center'}); pokazPlan(wyb);
 }
-function pokaz(){ zamknijOkna(); panel.classList.add('on'); zaznacz(gra>=0?gra:0); budz(); }
+function pokaz(){ zamknijOkna(); if (poNagr && !nagr) graj(gra<0?0:gra); panel.classList.add('on'); zaznacz(gra>=0?gra:0); budz(); }
 function ukryj(){ panel.classList.remove('on'); clearTimeout(tPanel); }
 function budz(){ clearTimeout(tPanel); tPanel=setTimeout(()=>{ if (gra>=0) ukryj(); }, 15000); }
 
@@ -174,11 +189,11 @@ const EPG_W=10, EPG_OKNO=10800, EPG_X=340, EPG_SZ=1500;
 let epgWyb=0, epgOd=0, epgDane={}, epgNr=0, tEpg;
 const epgOn = () => $('epg').classList.contains('on');
 const polgodz = () => Math.floor(Date.now()/1800000)*1800;
-function pokazEpg(){ ukryj(); zamknijOkna(); epgWyb=Math.max(0,gra); epgOd=polgodz(); epgDane={}; $('epg').classList.add('on'); rysujEpg(); wezEpg(); }
+function pokazEpg(){ ukryj(); zamknijOkna(); if (poNagr && !nagr) graj(gra<0?0:gra); epgWyb=Math.max(0,gra); epgOd=polgodz(); epgDane={}; $('epg').classList.add('on'); rysujEpg(); wezEpg(); }
 function ukryjEpg(){ $('epg').classList.remove('on'); clearTimeout(tEpg); }
 async function wezEpg(){ const nr=++epgNr;
   try { const d=await (await fetch('/siatka?od='+epgOd)).json(); if (nr===epgNr){ epgDane=d; rysujEpg(); } } catch(e){} }
-function czasEpg(o){ const n=Math.min(polgodz()+86400, Math.max(polgodz(), epgOd+o*3600)); if (n!==epgOd){ epgOd=n; wezEpg(); } }
+function czasEpg(o){ const n=Math.min(polgodz()+86400, Math.max(polgodz(), epgOd+o*3600)); if (n!==epgOd){ epgOd=n; return wezEpg(); } }
 function rysujEpg(){
   if (!epgOn()) return;
   clearTimeout(tEpg); tEpg=setTimeout(ukryjEpg, 60000);
@@ -189,7 +204,7 @@ function rysujEpg(){
   const pierwszy=Math.max(0, Math.min(kanaly.length-EPG_W, epgWyb-EPG_W/2));
   for (let i=pierwszy; i<Math.min(kanaly.length,pierwszy+EPG_W); i++){
     const w=el('div',null,'w'+(i===epgWyb?' wyb':'')+(i===gra?' gra':'')), n=el('div',null,'n');
-    n.append(el('b',i+1), kanaly[i].name); w.append(n); w.onclick=()=>{ ukryjEpg(); if (i!==gra || bledy) graj(i); };
+    n.append(el('b',i+1), kanaly[i].name); w.append(n); w.onclick=()=>{ ukryjEpg(); if (i!==gra || bledy || nagr) graj(i); };
     const p=(epgDane[kanaly[i].id]||[]).filter(q=>q[0]<epgOd+EPG_OKNO && q[1]>epgOd);
     p.forEach(q=>{ const a=Math.max(q[0],epgOd), b=Math.min(q[1],epgOd+EPG_OKNO), d=el('div',q[2],'p'+(q[0]<=teraz && q[1]>teraz?' teraz':''));
       d.style.left=x(a)+'px'; d.style.width=Math.max(4,x(b)-x(a)-4)+'px'; d.append(el('small',godz(q[0])+'–'+godz(q[1])+(q[3]?'  '+q[3]:''))); w.append(d); });
@@ -206,7 +221,7 @@ function klawiszEpg(k, powt){
   else if (k==='PageUp'){ epgWyb=Math.max(0,epgWyb-EPG_W); rysujEpg(); }
   else if (k==='PageDown'){ epgWyb=Math.min(n-1,epgWyb+EPG_W); rysujEpg(); }
   else if (k==='ArrowLeft') czasEpg(-1); else if (k==='ArrowRight') czasEpg(1);
-  else if (k==='Enter'){ if (!powt){ ukryjEpg(); if (epgWyb!==gra || bledy) graj(epgWyb); } }
+  else if (k==='Enter'){ if (!powt){ ukryjEpg(); if (epgWyb!==gra || bledy || nagr) graj(epgWyb); } }
   else if (['Escape','Backspace','GoBack','BrowserBack'].includes(k)) ukryjEpg();
   else return false;
   return true;
@@ -215,10 +230,12 @@ function klawiszEpg(k, powt){
 async function ulubiony(nr){
   try { const id=(await (await fetch('/ulubione')).json())[nr], i=kanaly.findIndex(c=>String(c.id)===id);
     if (i<0) return osd('Pusty kafelek');
-    ukryj(); ukryjEpg(); zamknijOkna(); if (i!==gra || bledy) graj(i); else osdKanal(i);
+    ukryj(); ukryjEpg(); zamknijOkna(); if (i!==gra || bledy || poNagr) graj(i); else osdKanal(i);
   } catch(e){} }
 
+let wprost=false;      // kanal z internetu (darmowe.json): prosto ze stacji, bez posrednika do WP
 function filtr(typ, z){
+  if (wprost) return;
   z.uris=z.uris.map(u => u.startsWith(location.origin) || !/^https?:/.test(u) ? u
     : location.origin+'/p/'+u.replace(/^https?:\/\//,''));
 }
@@ -240,15 +257,24 @@ function stosujTryb(t, powod){
   if (!t || t===tryb) return;
   const grala=wolno(); tryb=t; trybNr++;
   if (!wolno()){
+    koniecNagr(); $('powt').classList.remove('on');
     ++proba; cel=-1; clearTimeout(tZmiana); clearTimeout(tPonow); player.unload().catch(()=>{});
-    ukryj(); ukryjEpg(); osd(t==='yt' ? 'YouTube...' : t==='kal' ? 'Kalendarz...' : powod || 'Zatrzymano', t==='brak' ? 2000 : 0);
+    ukryj(); ukryjEpg(); osd(t==='yt' ? 'YouTube...' : t==='cda' ? 'CDA...' : t==='pliki' ? 'Pliki...' : powod || 'Zatrzymano', t==='brak' ? 2000 : 0);
   } else if (!grala) graj(gra<0?0:gra);
-  if (t==='yt') location.replace('/yt');
+  if (t==='yt'||t==='pliki') location.replace('/'+t);
   setTimeout(stan, 150);
 }
-const ustawOdtwarzacz = () => player.configure({restrictions:{maxHeight:jakosc()}, streaming:{bufferingGoal:20, rebufferingGoal:4}});
+const ustawOdtwarzacz = () => player.configure({abr:{enabled:!jakosc(), defaultBandwidthEstimate:5e6, advanced:{minBytes:64e3}}, streaming:{bufferingGoal:20, rebufferingGoal:4}});      // male kawalki nie licza sie do pomiaru lacza
+// Jakosc: 0 = Auto (odtwarzacz sam dobiera do lacza), inaczej stala: najlepsza, jaka kanal ma do tej wysokosci
+function wybierzJakosc(odRazu){ const j=jakosc(); if (!j) return player.configure({abr:{enabled:true}});
+  player.configure({abr:{enabled:false}}); const w=player.getVariantTracks(), a=w.find(t=>t.active); if (!w.length) return;
+  const t=w.filter(t=>!a||t.language===a.language&&t.channelsCount===a.channelsCount).sort((x,y)=>(x.height||0)-(y.height||0)||x.bandwidth-y.bandwidth), n=t.filter(t=>(t.height||0)<=j+8).pop()||t[0];
+  if (n && !n.active) player.selectVariantTrack(n, !!odRazu, odRazu?4:0); }
+let tZacina;      // gdy lacze nie nadaza za stala jakoscia, ten kanal gra dalej w Auto
+function zacina(e){ clearTimeout(tZacina); if (e.buffering && jakosc() && wideo.currentTime>0 && !wideo.paused) tZacina=setTimeout(()=>{ player.configure({abr:{enabled:true}}); osd('Internet nie nadąża za '+jakosc()+'p, dobieram jakość sam',4000); }, 8000); }
+function koniecNagr(){ zapamietaj(); nagr=null; poNagr=false; celS=null; clearTimeout(tSkok); $('postep').classList.remove('on'); przyciski(); }
 async function graj(i){
-  clearTimeout(tZmiana); clearTimeout(tPonow);
+  clearTimeout(tZmiana); clearTimeout(tPonow); koniecNagr();
   if (!wolno()){
     gra=i; localStorage.kanal=kanaly[i].id;
     if (tryb==='brak'){ osdKanal(i); return stan(); }   // tylko zapamietaj, wlaczy sie z telewizorem
@@ -262,9 +288,9 @@ async function graj(i){
     const inf=await (await fetch('/info?cid='+encodeURIComponent(kanaly[i].id))).json();
     if (nr!==proba) return;
     if (!inf.ok || !inf.manifest) throw new Error('brak strumienia');
-    player.resetConfiguration(); ustawOdtwarzacz();      // samo servers:{} nie kasuje poprzedniego kodowania
+    wprost=!!inf.wprost; player.resetConfiguration(); ustawOdtwarzacz();      // samo servers:{} nie kasuje poprzedniego kodowania
     if (inf.drm && inf.licencja) player.configure({drm:{servers:{'com.widevine.alpha': location.origin+'/p/'+inf.licencja.replace(/^https?:\/\//,'')}}});
-    await player.load(inf.manifest);
+    await player.load(inf.manifest); wybierzJakosc();
     if (nr!==proba) return;
     wideo.play().catch(()=>{});
     bledy=0; osdKanal(i);
@@ -272,7 +298,8 @@ async function graj(i){
 }
 let bezWv=false;
 function blad(k){
-  if (bezWv && /^6\d\d\d$/.test(k)){ bledy=5; osd(nazwa(gra)+': kanał kodowany, a w Brave jest wyłączone Widevine. Zamknij program (F9) i uruchom plik 2-Wlacz-Widevine', 0); return; }
+  if (nagr) return bladNagr(k);
+  if (bezWv && /^6\d\d\d$/.test(k)){ bledy=5; osd(nazwa(gra)+': kanał kodowany, a w Brave jest wyłączone Widevine. Zamknij program (F9) i otwórz „Przygotowanie telewizji” z menu Start', 0); return; }
   if (++bledy>4){ osd(nazwa(gra)+': nie działa ('+k+')', 0); return; }
   osd(nazwa(gra)+': ponawiam... ('+k+')', 0);
   clearTimeout(tPonow); tPonow=setTimeout(()=>graj(gra), 3000*bledy);
@@ -293,12 +320,14 @@ const glos = d => fetch('/glos?d='+d).catch(()=>{});
 const ustawGlos = m => { wideo.volume=m.v/100; wideo.muted=m.cisza; };
 fetch('/glos').then(r=>r.json()).then(ustawGlos).catch(()=>{});
 // ---- mini PC: mysz, ulubione, ustawienia ----
-const jakosc = () => +(localStorage.jakosc||1080);
+const JAKOSCI=[360,480,576,720,1080,0], jakosc = () => +(localStorage.jakosc||0);
+wideo.addEventListener('resize', ()=>{ if (ustOn()) rysujUst(); });
 function guzik(t, f, kl){ const b=el('button', t); b.tabIndex=-1; if (kl) b.append(el('small', kl)); b.onmousedown=e=>e.preventDefault(); b.onclick=e=>{ e.stopPropagation(); f(); }; return b; }
+const doPlikow = () => fetch('/tryb?v=pliki').catch(()=>{});
 const doYt = () => fetch('/tryb?v=yt').catch(()=>{});
-const doKal = () => fetch('/tryb?v=kal').then(()=>{ location.href='https://kalendarz.d4g.pl/'; }).catch(()=>{});
+const doCda = () => fetch('/tryb?v=cda').then(()=>fetch('/cda')).then(r=>{ location.href=r.ok?'/cda':'https://smarttv.cda.pl/'; }).catch(()=>{});
 const ulubOn = () => $('ulub').classList.contains('on'), ustOn = () => $('ust').classList.contains('on');
-function zamknijOkna(){ $('ulub').classList.remove('on'); $('ust').classList.remove('on'); $('wsparcie').classList.remove('on'); $('wsparcie').replaceChildren(); }
+function zamknijOkna(){ $('powt').classList.remove('on'); $('ulub').classList.remove('on'); $('ust').classList.remove('on'); $('wsparcie').classList.remove('on'); $('wsparcie').replaceChildren(); }
 // Wsparcie rozwoju: karuzela ofert w rogu ustawien. Wczytuje sie tylko przy otwartych ustawieniach; pusty adres = bez ofert.
 const OFERTY='https://api-allegro.d4g.pl/karuzela?osadz=1&ciemne=1&src=telewizja-pc';
 async function pokazWsparcie(){ const w=$('wsparcie'); if (!OFERTY || w.firstChild) return;
@@ -318,34 +347,129 @@ function gwiazdka(i){ const id=String(kanaly[i].id), n=ulub.indexOf(id);
   if (n>=0){ ulub[n]=null; osd(kanaly[i].name+': usunięty z ulubionych'); }
   else { let w=0; while (w<12 && ulub[w]) w++; if (w>11) return osd('Jest już 12 ulubionych. Najpierw usuń któryś'); while (ulub.length<w) ulub.push(null); ulub[w]=id; osd(kanaly[i].name+': ulubiony, klawisz '+LIT[w]); }
   zapiszUlub(); }
-function pokazUlub(){ ukryj(); ukryjEpg(); zamknijOkna(); $('ulub').classList.add('on'); rysujUlub(); }
+function pokazUlub(){ ukryj(); ukryjEpg(); zamknijOkna(); if (poNagr && !nagr) graj(gra<0?0:gra); $('ulub').classList.add('on'); rysujUlub(); }
 function rysujUlub(){ const k=el('div'); k.id='kafle';
   for (let n=0;n<12;n++){ const i=kanaly.findIndex(c=>String(c.id)===ulub[n]), d=el('div',null,'kaf'+(n===ulubWyb?' wyb':'')+(i>=0&&i===gra?' gra':'')); d.append(el('i',LIT[n]));
     if (i>=0){ const t=(program[kanaly[i].id]||[])[0]; d.append(el('b',kanaly[i].name)); if (t) d.append(el('span',t[2]+'  '+godz(t[0])+'–'+godz(t[1]))); } else d.append(el('span','puste'));
     d.onclick=()=>{ ulubWyb=n; ulubiony(n); }; k.append(d); }
   const x=guzik('Zamknij',zamknijOkna); x.classList.add('x');
   $('ulub').replaceChildren(el('h1','Ulubione'), x, k, el('div','Strzałki i Enter albo klawisz z literą. Delete usuwa. Dodawanie: lista kanałów, gwiazdka przy nazwie lub klawisz +','dol')); }
-let ustWyb=0, ustW=[];
-async function pokazUst(){ ukryj(); ukryjEpg(); zamknijOkna(); let h=0; try { tel=await (await fetch('/telefon')).json(); h=(await (await fetch('/wylacznik')).json()).h; } catch(e){}
+let ustWyb=0, ustW=[], tJak;
+async function pokazUst(){ ukryj(); ukryjEpg(); zamknijOkna(); if (poNagr && !nagr) graj(gra<0?0:gra); let h=0; try { tel=await (await fetch('/telefon')).json(); h=(await (await fetch('/wylacznik')).json()).h; } catch(e){}
   const G=[0,1,2,3,4,6,8], ob=(co,o)=>fetch('/obraz?co='+co+'&d='+(o>0?'%2B':'-')).then(r=>r.json()).then(w=>{ obr=w; rysujUst(); });
   ustW=[
-    {n:'Najwyższa jakość', w:()=>jakosc()+'p', f:()=>{ localStorage.jakosc=jakosc()===1080?720:1080; player.configure({restrictions:{maxHeight:jakosc()}}); rysujUst(); }},
+    {n:'Jakość obrazu', w:()=>(jakosc()?jakosc()+'p':'Auto')+(wideo.videoHeight?' (teraz '+wideo.videoHeight+'p)':''), f:o=>{ const n=JAKOSCI.length; localStorage.jakosc=JAKOSCI[(Math.max(0,JAKOSCI.indexOf(jakosc()))+(o||1)+n)%n]; clearTimeout(tJak); tJak=setTimeout(()=>wybierzJakosc(true),700); rysujUst(); }},
     {n:'Wyłącz, gdy nikt nie używa pilota', w:()=>h?'po '+h+' godz.':'nigdy', f:o=>{ h=G[Math.max(0,Math.min(6,G.indexOf(h)+o))]; fetch('/wylacznik?h='+h); rysujUst(); }},
     {n:'Ramka: boki', w:()=>obr.szer+'%', f:o=>ob('szer',o)}, {n:'Ramka: góra i dół', w:()=>obr.wys+'%', f:o=>ob('wys',o)}, {n:'Odsunięcie menu od krawędzi', w:()=>obr.nak+'%', f:o=>ob('nak',o)},
     {n:'Sterowanie z telefonu', w:()=>tel.wl?'włączone':'wyłączone', f:async()=>{ try { tel=await (await fetch('/telefon',{method:'POST',headers:{'X-TV':'1'},body:JSON.stringify(!tel.wl)})).json(); if (tel.blad) osd('Nie udało się włączyć sterowania z telefonu',4000); } catch(e){} if (ustOn()) rysujUst(); }},
     {n:'Zakładki YouTube', b:'Otwórz', f:()=>fetch('/tryb?v=yt').then(()=>{ location.replace('/yt?ust'); }).catch(()=>{})},
+    {n:'Widok (F11)', get b(){ return CALY.matches?'Przełącz na okno':'Przełącz na cały ekran'; }, f:()=>{ const byl=CALY.matches; document.dispatchEvent(new CustomEvent('tv-okno')); setTimeout(()=>{ if (CALY.matches===byl) osd('Nie udało się. Zamknij program i uruchom go ponownie',5000); },1500); }},
     {n:'Schowaj na pasek zadań', b:'Minimalizuj', f:()=>fetch('/minimalizuj',{method:'POST',headers:{'X-TV':'1'}}).then(r=>r.json()).then(w=>{ if (!w.ok) throw 0; zamknijOkna(); }).catch(()=>osd('Nie udało się zminimalizować',4000))}];
   $('ust').classList.add('on'); rysujUst(); pokazWsparcie(); }
 let tel={}, pewny=0;
 setInterval(async()=>{ if (!ustOn() || !tel.wl) return; try { const w=await (await fetch('/telefon')).json(); if (w.pin!==tel.pin||w.adres!==tel.adres){ tel=w; rysujUst(); } } catch(e){} }, 3000);
 function zamknijProgram(){ if (Date.now()-pewny>4000){ pewny=Date.now(); osd('Jeszcze raz, żeby zamknąć program',4000); return; }
   osd('Zamykam...',0); player.unload().catch(()=>{}); fetch('/zamknij',{method:'POST',headers:{'X-TV':'1'}}).catch(()=>{}); }
-const KLAW=[['▲ ▼','kanał'],['◀ ▶','głośność'],['Enter / F1','lista kanałów'],['U','ulubione'],['Q…V','kanał ulubiony'],['0–9','numer kanału'],['F2','program TV'],['F3','YouTube'],['F4','kalendarz i powrót'],['spacja','pauza'],['F9','te ustawienia'],['Esc','zamknij okno']];
+const KLAW=[['▲ ▼','kanał'],['◀ ▶','głośność'],['Enter / F1','lista kanałów'],['U','ulubione, Q…V kanał'],['0–9','numer kanału'],['F2','program TV'],['F3','YouTube'],['F5','filmy i powtórki'],['F6','CDA'],['F7','nowe filmy z YouTube'],['F8','pliki: dyski, USB, sieć'],['spacja','pauza'],['F9','te ustawienia'],['F11','okno / cały ekran'],['Esc','zamknij okno']];
 function rysujUst(){ const x=guzik('Zamknij',zamknijOkna), kl=el('div'); x.classList.add('x'); kl.id='klawisze';
   KLAW.forEach(([a,b])=>{ const d=el('div'); d.append(el('b',a),'  '+b); kl.append(d); });
   $('ust').replaceChildren(el('h1','Ustawienia'), x, ...ustW.map((u,i)=>{ const d=el('div',null,'wiersz'+(i===ustWyb?' wyb':'')); d.append(el('span',u.n)); if (u.b) d.append(guzik(u.b,u.f)); else d.append(guzik('−',()=>{ustWyb=i;u.f(-1);}), el('b',u.w()), guzik('+',()=>{ustWyb=i;u.f(1);})); return d; }));
   const z=el('div',null,'wiersz'+(ustWyb===ustW.length?' wyb':'')); z.append(el('span','Zamknij program'), guzik('Zamknij',zamknijProgram)); $('ust').append(z); if (tel.wl){ const t=el('div','Telefon w tej samej sieci: otwórz w przeglądarce ','dol'); t.id='telinfo'; t.append(el('b',tel.adres),' i wpisz PIN ',el('b',tel.pin)); $('ust').append(t); }
   $('ust').append(el('div','▲▼ wybór    ◀▶ zmiana    Enter na „Zamknij program”','dol'), kl); }
+// ---- filmy i powtorki: nagrania z kanalow w pakiecie, F5 ----
+const ZAKL=[['film','Filmy'],['ser','Seriale'],['roz','Rozrywka'],['dok','Dokumenty'],['inf','Informacje i inne']], KOL=5;
+let nagr=null, poNagr=false, pw={poz:[]}, pwZak='film', pwWyb=0, pwGrupa=null, pwPoz=[], pwStare=0, tPw, tSkok, celS=null, tPost, bledyN=0;
+const powtOn = () => $('powt').classList.contains('on');
+const pozycje = () => { try { return JSON.parse(localStorage.powtPoz||'{}'); } catch(e){ return {}; } };
+const minSek = s => { s=Math.max(0,Math.round(s)); const g=Math.floor(s/3600), m=Math.floor(s/60)%60; return (g?g+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0'); };
+const dzien = s => new Date(s*1000).toLocaleDateString('pl',{weekday:'short',day:'numeric',month:'numeric'});
+function zakres(){ try { const r=player.seekRange(); return r.end>r.start ? r : null; } catch(e){ return null; } }
+function zapamietaj(){ const r=nagr && nagr.gotowe && zakres(); if (!r) return;
+  const p=pozycje(), t=wideo.currentTime-r.start, d=r.end-r.start; delete p[nagr.id];
+  if (t>60 && t<d*0.96) p[nagr.id]=[Math.round(t),Math.round(d)];
+  const k=Object.keys(p); if (k.length>80) k.slice(0,k.length-80).forEach(x=>delete p[x]);
+  localStorage.powtPoz=JSON.stringify(p); }
+setInterval(zapamietaj, 10000);
+function pokazPowt(){ ukryj(); ukryjEpg(); zamknijOkna();
+  if (nagr){ zapamietaj(); nagr=null; poNagr=true; ++proba; clearTimeout(tSkok); celS=null; $('postep').classList.remove('on'); osdEl.classList.remove('on'); player.unload().catch(()=>{}); fetch('/powtorki/stop').catch(()=>{}); setTimeout(stan,150); przyciski(); }
+  osdEl.classList.remove('on'); $('powt').classList.add('on'); rysujPowt(); wezPowt(); }
+function zamknijPowt(){ if (pwGrupa){ const t=pwGrupa; pwGrupa=null; rysujPowt(); pwWyb=Math.max(0,pwPoz.findIndex(p=>p.t===t)); zaznPowt(); return; }
+  zamknijOkna(); if (poNagr) graj(gra<0?0:gra); }
+async function wezPowt(){ clearTimeout(tPw);
+  try { const w=await (await fetch('/powtorki')).json(), nowe=w.kiedy!==pw.kiedy||w.laduje!==pw.laduje||w.blad!==pw.blad||w.poz.length!==pw.poz.length; pw=w; if (powtOn() && nowe) rysujPowt(true); } catch(e){}
+  if (powtOn()) tPw=setTimeout(wezPowt, pw.laduje ? 1500 : 60000); }
+function wybierzPowt(){
+  const p=pozycje(); let x=pw.poz.filter(q=>pwZak==='dalej' ? p[q.id] : q.gr===pwZak);
+  if (pwGrupa) return x.filter(q=>q.t===pwGrupa);
+  if (pwZak==='dalej') return x;
+  const m=new Map(); x.forEach(q=>{ const k=q.t+(pwZak==='film'?'|'+q.rok:''), s=m.get(k); if (!s) m.set(k,{...q,ile:1}); else { s.ile++; if (pwZak==='film' && p[q.id] && !p[s.id]) m.set(k,{...q,ile:s.ile}); } });
+  return [...m.values()]; }
+function rysujPowt(zostaw){
+  const p=pozycje(), byl=pwPoz[pwWyb]&&pwPoz[pwWyb].id, dalej=pw.poz.some(q=>p[q.id]); if (pwZak==='dalej' && !dalej) pwZak='film';
+  pwPoz=wybierzPowt(); if (zostaw && pwWyb>=0){ const i=pwPoz.findIndex(q=>q.id===byl); pwWyb=i<0?0:i; } pwWyb=Math.min(pwWyb, Math.max(0,pwPoz.length-1));
+  const x=guzik(pwGrupa?'◀ Wstecz':poNagr?'Telewizja':'Zamknij',zamknijPowt), z=el('div'), k=el('div'); x.classList.add('x'); z.id='pwZak'; k.id='pwKafle';
+  [...(dalej?[['dalej','Niedokończone']]:[]),...ZAKL].forEach(([g,n])=>{ const b=guzik(n,()=>{ pwZak=g; pwGrupa=null; pwWyb=0; rysujPowt(); }); if (g===pwZak) b.className='jest'; z.append(b); });
+  pwPoz.forEach((q,i)=>{ const d=el('div',null,'pk'), o=el('div',null,'pi'), h=p[q.id];
+    if (q.o){ const im=el('img'); im.loading='lazy'; im.referrerPolicy='no-referrer'; im.onerror=()=>im.remove(); im.src=q.o; o.append(im); }
+    if (h && (pwGrupa || pwZak==='film' || pwZak==='dalej' || q.ile===1)){ const s=el('i'); s.style.width=h[0]/h[1]*100+'%'; o.append(s); }
+    d.append(o, el('b',q.t), el('span', pwGrupa ? dzien(q.od)+'  '+godz(q.od) : q.ile>1 && pwZak!=='film' ? 'odcinki: '+q.ile : [q.rok,Math.round((q.do-q.od)/60)+' min',q.k].filter(Boolean).join('  ·  ')));
+    d.onclick=()=>{ pwWyb=i; zaznPowt(); wejdzPowt(); }; k.append(d); });
+  if (!pwPoz.length) k.append(el('p', pw.blad ? pw.blad : pw.laduje || !pw.kiedy ? 'Pobieram listę nagrań. Za pierwszym razem trwa to kilkanaście sekund...' : !pw.kanaly.length ? 'Żaden kanał w Twoim pakiecie WP Pilot nie udostępnia powtórek.' : 'Nic tu teraz nie ma.'));
+  const opis=el('div'); opis.id='pwOpis'; const stary=$('pwKafle'), gora=zostaw && stary ? stary.scrollTop : 0;
+  $('powt').replaceChildren(el('h1', pwGrupa||'Filmy i powtórki'), x, z, k, opis); k.scrollTop=gora; zaznPowt(); }
+function zaznPowt(){ const k=$('pwKafle'), q=pwPoz[pwWyb]; $('pwZak').classList.toggle('wyb', pwWyb<0);
+  [...k.children].forEach((d,i)=>d.classList.toggle('wyb',i===pwWyb)); if (pwWyb>=0 && k.children[pwWyb]) k.children[pwWyb].scrollIntoView({block:'nearest'});
+  const o=$('pwOpis'); o.replaceChildren(); if (!q){ o.append(el('small','◀▶ dział    ▼ lista    Esc zamknij')); return; }
+  const h=pozycje()[q.id], dni=Math.floor((q.wazne-Date.now()/1000)/86400);
+  o.append(el('b',[q.g.join(', '),q.wiek?'od '+q.wiek+' lat':'',q.k+', '+dzien(q.od)+' '+godz(q.od),dni>0?'jeszcze '+dni+(dni===1?' dzień':' dni'):'ostatni dzień',h?'obejrzane do '+minSek(h[0]):''].filter(Boolean).join('   ·   ')), el('div',q.opis)); }
+function wejdzPowt(){ const q=pwPoz[pwWyb]; if (!q) return; if (q.ile>1 && pwZak!=='film'){ pwGrupa=q.t; pwWyb=0; rysujPowt(); } else grajNagr(q); }
+async function grajNagr(q, odCzasu){
+  clearTimeout(tZmiana); clearTimeout(tPonow); clearTimeout(tSkok); cel=-1; celS=null; zapamietaj(); if (odCzasu==null) bledyN=0;
+  if (!wolno()){ tryb='gra'; trybNr++; fetch('/tryb?v=gra').catch(()=>{}); }
+  const nr=++proba, n=nagr={id:q.id, q, gotowe:false}; poNagr=true; zamknijOkna(); ukryj(); ukryjEpg(); przyciski(); osd(q.t+' ...', 0);
+  try {
+    await player.unload(); if (nr!==proba) return;
+    const w=await (await fetch('/powtorki/graj?id='+q.id)).json(); if (nr!==proba) return;
+    if (!w.ok){ pokazPowt(); return osd(w.blad, 9000); }
+    wprost=false; player.resetConfiguration(); ustawOdtwarzacz();
+    if (w.drm) player.configure({drm:{servers:{'com.widevine.alpha': location.origin+'/powtorki/licencja'}}});
+    await player.load(w.manifest); wybierzJakosc(); if (nr!==proba) return;
+    const r=zakres(), h=pozycje()[q.id], t=odCzasu!=null ? odCzasu : h ? Math.max(0,h[0]-5) : 0; if (r) wideo.currentTime=r.start+t;
+    n.gotowe=true; wideo.play().catch(()=>{}); osd(q.t,5000); osdEl.append(el('small', t>5 ? 'Od '+minSek(t)+'. Home: od początku' : '◀▶ przewijanie    spacja pauza    Esc lista')); postep(5000); stan();
+  } catch(e){ if (nr===proba) bladNagr(e.code||e.message||e); } }
+function bladNagr(k){ const n=nagr; if (!n) return;
+  if (bezWv && /^6\d\d\d$/.test(k)){ pokazPowt(); return osd('Do nagrań potrzebne jest Widevine. Zamknij program (F9) i otwórz „Przygotowanie telewizji” z menu Start', 12000); }
+  const r=n.gotowe && zakres(), t=r ? wideo.currentTime-r.start : null;
+  if (++bledyN>2){ pokazPowt(); return osd('Nie udało się odtworzyć: '+n.q.t+' ('+k+')', 9000); }
+  osd('Ponawiam... ('+k+')', 0); const b=bledyN; clearTimeout(tPonow); tPonow=setTimeout(()=>{ if (nagr===n){ grajNagr(n.q, t==null?undefined:t); bledyN=b; } }, 2500); }
+function postep(ms=3500){ const r=nagr && zakres(); if (!r) return; const d=r.end-r.start, t=celS!=null?celS:wideo.currentTime-r.start;
+  $('postCzas').textContent=minSek(t)+' / '+minSek(d); $('postPasek').firstChild.style.width=Math.min(100,t/d*100)+'%'; $('postep').classList.add('on');
+  clearTimeout(tPost); if (ms) tPost=setTimeout(()=>$('postep').classList.remove('on'), ms); }
+setInterval(()=>{ if (nagr && $('postep').classList.contains('on') && celS==null){ const r=zakres(); if (r){ const t=wideo.currentTime-r.start, d=r.end-r.start; $('postCzas').textContent=minSek(t)+' / '+minSek(d); $('postPasek').firstChild.style.width=Math.min(100,t/d*100)+'%'; } } }, 1000);
+function doCzasu(t){ const r=nagr && nagr.gotowe && zakres(); if (!r) return; celS=Math.max(0,Math.min(r.end-r.start-5,t)); postep(wideo.paused?0:3500);
+  clearTimeout(tSkok); tSkok=setTimeout(()=>{ const x=zakres(); if (nagr && x) wideo.currentTime=x.start+celS; celS=null; }, 400); }
+function skok(o){ const r=nagr && nagr.gotowe && zakres(); if (r) doCzasu((celS!=null?celS:wideo.currentTime-r.start)+o); }
+wideo.addEventListener('ended', ()=>{ if (nagr && nagr.gotowe){ pokazPowt(); osd('Koniec nagrania'); } });
+function klawiszPowt(k, powt){ const n=pwPoz.length;
+  if (['Escape','Backspace','GoBack','BrowserBack'].includes(k)){ if (!powt) zamknijPowt(); }
+  else if (k==='F5'){ if (!powt){ pwGrupa=null; zamknijPowt(); } }
+  else if (pwWyb<0 && (k==='ArrowLeft'||k==='ArrowRight')){ const z=[...$('pwZak').children], i=z.findIndex(b=>b.className==='jest'); z[(i+(k==='ArrowLeft'?z.length-1:1))%z.length].click(); pwWyb=-1; zaznPowt(); }
+  else if (pwWyb<0){ if (k==='ArrowDown'||k==='Enter'){ if (n){ pwWyb=0; zaznPowt(); } } else if (!k.startsWith('Arrow') && !k.startsWith('Page')) return false; }
+  else if (k==='ArrowLeft'){ if (pwWyb>0) pwWyb--; zaznPowt(); } else if (k==='ArrowRight'){ if (pwWyb<n-1) pwWyb++; zaznPowt(); }
+  else if (k==='ArrowUp'){ pwWyb=pwWyb<KOL ? (pwGrupa?pwWyb:-1) : pwWyb-KOL; zaznPowt(); } else if (k==='ArrowDown'){ if (Math.floor(pwWyb/KOL)<Math.floor((n-1)/KOL)) pwWyb=Math.min(n-1,pwWyb+KOL); zaznPowt(); }
+  else if (k==='PageUp'){ pwWyb=Math.max(0,pwWyb-3*KOL); zaznPowt(); } else if (k==='PageDown'){ pwWyb=Math.max(0,Math.min(n-1,pwWyb+3*KOL)); zaznPowt(); }
+  else if (k==='Enter'){ if (!powt) wejdzPowt(); } else return false;
+  return true; }
+// klawisze podczas ogladania nagrania (gdy nie jest otwarta lista kanalow ani zadne okno)
+function klawiszNagr(k, powt){
+  if (k==='ArrowLeft'||k==='MediaRewind') skok(powt?-60:-30); else if (k==='ArrowRight'||k==='MediaFastForward') skok(powt?60:30);
+  else if (k==='ArrowUp') glos('up'); else if (k==='ArrowDown') glos('down');
+  else if (k==='Home'){ if (!powt) doCzasu(0); }
+  else if (k==='Enter'||k===' '||k==='MediaPlayPause'){ if (!powt) pauza(); }
+  else if (['Escape','Backspace','GoBack','BrowserBack','F5'].includes(k)){ if (!powt) pokazPowt(); }
+  else if (k==='F1'||k==='Tab'){ if (!powt) graj(gra<0?0:gra); }
+  else return false;
+  return true; }
 // zwraca true, gdy otwarte okno samo obsluzylo klawisz
 function klawiszOkna(k, powt){
   const wroc=['Escape','Backspace','GoBack','BrowserBack'].includes(k);
@@ -354,18 +478,24 @@ function klawiszOkna(k, powt){
     else if ((k==='ArrowLeft'||k==='ArrowRight') && ustW[ustWyb]){ if (!ustW[ustWyb].b) ustW[ustWyb].f(k==='ArrowLeft'?-1:1); }
     else if (k==='Enter' && !powt){ if (ustWyb===n-1) zamknijProgram(); else ustW[ustWyb].f(1); } else return false;
     return true; }
+  if (powtOn()) return klawiszPowt(k, powt);
   if (ulubOn()){
     if (wroc) zamknijOkna(); else if (k==='ArrowLeft') ulubWyb=(ulubWyb+11)%12; else if (k==='ArrowRight') ulubWyb=(ulubWyb+1)%12; else if (k==='ArrowUp') ulubWyb=(ulubWyb+8)%12; else if (k==='ArrowDown') ulubWyb=(ulubWyb+4)%12;
     else if (k==='Enter'){ if (!powt) ulubiony(ulubWyb); } else if (k==='Delete'){ if (ulub[ulubWyb]){ ulub[ulubWyb]=null; zapiszUlub(); } } else return false;
     if (ulubOn()) rysujUlub(); return true; }
   return false; }
-$('pasek').append(guzik('Kanały',()=>otwarty()?ukryj():pokaz(),'F1'), guzik('Ulubione',()=>ulubOn()?zamknijOkna():pokazUlub(),'U'), guzik('Program',()=>epgOn()?ukryjEpg():pokazEpg(),'F2'), guzik('Kanał −',()=>skocz(-1),'▼'), guzik('Kanał +',()=>skocz(1),'▲'),
-  guzik('Ciszej',()=>glos('down'),'◀'), guzik('Głośniej',()=>glos('up'),'▶'), guzik('Wycisz',()=>glos('mute'),'M'), guzik('Pauza',()=>pauza(),'spacja'), guzik('YouTube',doYt,'F3'), guzik('Kalendarz',doKal,'F4'), guzik('Ustawienia',pokazUst,'F9'));
+function przyciski(){ const n=!!nagr; if ($('pasek').dataset.n===String(n)) return; $('pasek').dataset.n=n; $('pasek').replaceChildren(...(n ? [guzik('◀ Lista',pokazPowt,'Esc'), guzik('Telewizja',()=>graj(gra<0?0:gra),'F1'), guzik('Od początku',()=>doCzasu(0),'Home'), guzik('− 30 s',()=>skok(-30),'◀'), guzik('Pauza',()=>pauza(),'spacja'), guzik('+ 30 s',()=>skok(30),'▶'), guzik('+ 5 min',()=>skok(300)), guzik('Ciszej',()=>glos('down'),'▼'), guzik('Głośniej',()=>glos('up'),'▲'), guzik('Wycisz',()=>glos('mute'),'M'), ...NOWB, guzik('Ustawienia',pokazUst,'F9')] : PASEK)); }
+const NOWB=window.NOWOSCI ? [guzik('Nowości',()=>NOWOSCI.przelacz(),'F7')] : [];
+if (NOWB[0]) NOWOSCI.licznik(n=>{ NOWB[0].firstChild.data='Nowości'+(n?' '+n:''); NOWB[0].style.background=n?'#b0202a':''; });
+const PASEK=[guzik('Kanały',()=>otwarty()?ukryj():pokaz(),'F1'), guzik('Ulubione',()=>ulubOn()?zamknijOkna():pokazUlub(),'U'), guzik('Filmy',pokazPowt,'F5'), guzik('Program',()=>epgOn()?ukryjEpg():pokazEpg(),'F2'), guzik('Kanał −',()=>skocz(-1),'▼'), guzik('Kanał +',()=>skocz(1),'▲'),
+  guzik('Ciszej',()=>glos('down'),'◀'), guzik('Głośniej',()=>glos('up'),'▶'), guzik('Wycisz',()=>glos('mute'),'M'), guzik('Pauza',()=>pauza(),'spacja'), guzik('YouTube',doYt,'F3'), ...NOWB, guzik('CDA',doCda,'F6'), guzik('Pliki',doPlikow,'F8'), guzik('Ustawienia',pokazUst,'F9')];
+przyciski();
+$('postPasek').onclick=e=>{ e.stopPropagation(); const r=zakres(), b=$('postPasek').getBoundingClientRect(); if (r) doCzasu((e.clientX-b.left)/b.width*(r.end-r.start)); };
 let kolko=0;
-addEventListener('wheel', e => { akt(); if (e.ctrlKey){ e.preventDefault(); return; } if (otwarty()){ budz(); return; }
+addEventListener('wheel', e => { akt(); if (e.ctrlKey){ e.preventDefault(); return; } if (powtOn()) return; if (otwarty()){ budz(); return; }
   if (Date.now()-kolko<70) return; kolko=Date.now(); const d=e.deltaY>0?1:-1;
   if (epgOn()){ epgWyb=Math.max(0,Math.min(kanaly.length-1,epgWyb+d*3)); rysujEpg(); } else if (!ulubOn() && !ustOn()) glos(d>0?'down':'up'); }, {passive:false});
-function pauza(){ if (tryb==='stop') return graj(gra<0?0:gra); if (!wolno()) return; if (wideo.paused){ wideo.play(); osd('▶'); } else { wideo.pause(); osd('❚❚', 0); } }
+function pauza(){ if (tryb==='stop') return graj(gra<0?0:gra); if (!wolno()) return; if (wideo.paused){ wideo.play(); osd('▶'); postep(); } else { wideo.pause(); osd('❚❚', 0); postep(0); } }
 
 let aktOst=0;
 function akt(){ if (Date.now()-aktOst>1000){ aktOst=Date.now(); fetch('/akt').catch(()=>{}); } }   // wylacznik czasowy
@@ -378,13 +508,16 @@ addEventListener('keydown', e => {
   if (o) budz();
   const lit=['KeyQ','KeyW','KeyE','KeyR','KeyA','KeyS','KeyD','KeyF','KeyZ','KeyX','KeyC','KeyV'].indexOf(e.code);
   if (klawiszOkna(k, e.repeat)) {}
+  else if (k==='F8'){ if (!e.repeat) doPlikow(); }
+  else if (nagr && !o && !epgOn() && klawiszNagr(k, e.repeat)) {}
+  else if (k==='F5'){ if (!e.repeat) pokazPowt(); }
+  else if (k==='F6'){ if (!e.repeat) doCda(); }
   else if (k==='F9'){ if (!e.repeat) pokazUst(); }
   else if (e.code==='KeyU'){ if (!e.repeat) ulubOn() ? zamknijOkna() : pokazUlub(); }
   else if (e.code==='KeyM'){ if (!e.repeat) glos('mute'); }
   else if (k==='+' && o){ if (!e.repeat) gwiazdka(wyb); }
   else if (k==='F2'){ if (!e.repeat) epgOn() ? ukryjEpg() : pokazEpg(); }
   else if (k==='F3'){ if (!e.repeat) doYt(); }
-  else if (k==='F4'){ if (!e.repeat) doKal(); }
   else if (k==='F1' || k==='Tab'){ if (!e.repeat){ ukryjEpg(); o ? ukryj() : pokaz(); } }
   else if (lit>=0){ if (!e.repeat) ulubiony(lit); }
   else if (epgOn() && klawiszEpg(k, e.repeat)) {}
@@ -395,7 +528,7 @@ addEventListener('keydown', e => {
   else if (k==='PageDown')  o ? zaznacz(Math.min(kanaly.length-1,wyb+8)) : skocz(-1);
   else if (k==='ChannelUp' || k==='MediaTrackNext') skocz(1);
   else if (k==='ChannelDown' || k==='MediaTrackPrevious') skocz(-1);
-  else if (k==='Enter' || k==='Select'){ if (!e.repeat){ if (o){ ukryj(); if (wyb!==gra || bledy) graj(wyb); } else pokaz(); } }
+  else if (k==='Enter' || k==='Select'){ if (!e.repeat){ if (o){ ukryj(); if (wyb!==gra || bledy || nagr) graj(wyb); } else pokaz(); } }
   else if (k==='AudioVolumeUp' || (k==='ArrowRight' && !o)) glos('up');
   else if (k==='AudioVolumeDown' || (k==='ArrowLeft' && !o)) glos('down');
   else if (k==='AudioVolumeMute') glos('mute');
@@ -407,15 +540,15 @@ addEventListener('keydown', e => {
   // blokuje tez skroty Firefoksa (np. F7 otwiera okienko, ktore zabiera OK)
   e.preventDefault(); e.stopPropagation();
 }, true);
-addEventListener('contextmenu', e => { e.preventDefault(); if (kanaly.length && !otwarty()) pokaz(); });
-wideo.addEventListener('click', () => { if (otwarty()) ukryj(); else if (kanaly.length) pokaz(); });
+addEventListener('contextmenu', e => { e.preventDefault(); if (powtOn()) return zamknijPowt(); if (nagr) return pokazPowt(); if (kanaly.length && !otwarty()) pokaz(); });
+wideo.addEventListener('click', () => { if (otwarty()) ukryj(); else if (nagr) pauza(); else if (kanaly.length) pokaz(); });
 addEventListener('mousemove', e => { document.body.classList.remove('cicho'); const nad=e.target.closest && e.target.closest('#pasek');
-  $('pasek').classList.toggle('on', !!kanaly.length && !otwarty() && !epgOn() && !ulubOn() && !ustOn());
+  $('pasek').classList.toggle('on', !!kanaly.length && !otwarty() && !epgOn() && !ulubOn() && !ustOn() && !powtOn()); if (nagr && nagr.gotowe) postep(wideo.paused?0:3500);
   clearTimeout(tMysz); tMysz=setTimeout(()=>{ document.body.classList.add('cicho'); $('pasek').classList.remove('on'); }, nad ? 15000 : 3500); });
 
 // pomiar plynnosci do odczytu przez SSH
 function stan(){ const q=wideo.getVideoPlaybackQuality(), nr=trybNr;
-  fetch('/stan?s='+encodeURIComponent(JSON.stringify({kanal:gra>=0?kanaly[gra].name:'', id:gra>=0?kanaly[gra].id:null, klatki:q.totalVideoFrames,
+  fetch('/stan?s='+encodeURIComponent(JSON.stringify({kanal:nagr?nagr.q.t:gra>=0?kanaly[gra].name:'', id:gra>=0&&!nagr?kanaly[gra].id:null, klatki:q.totalVideoFrames,
     zgubione:q.droppedVideoFrames, wys:wideo.videoHeight, pauza:wideo.paused, panel:otwarty(), epg:epgOn(), epgWyb, wyb,
     bufor: wideo.buffered.length ? +(wideo.buffered.end(wideo.buffered.length-1)-wideo.currentTime).toFixed(1) : 0,
     osd: osdEl.classList.contains('on')?osdEl.textContent:''})))
@@ -437,7 +570,7 @@ const polecenie = e => {
   else if (!kanaly.length) return;
   else if (m.c==='tryb') stosujTryb(m.v, m.powod);
   else if (m.c==='ostrzezenie'){ if (m.t) osd(m.t, 125000); else osdEl.classList.remove('on'); }
-  else if (m.c==='graj'){ const i=kanaly.findIndex(c=>String(c.id)===m.v); if (i>=0){ ukryj(); ukryjEpg(); graj(i); } }
+  else if (m.c==='graj'){ const i=kanaly.findIndex(c=>String(c.id)===m.v); if (i>=0){ ukryj(); ukryjEpg(); zamknijOkna(); graj(i); } }
   else if (m.c==='klawisz') document.body.dispatchEvent(new KeyboardEvent('keydown',{key:m.v,bubbles:true,cancelable:true}));
   else if (m.c==='ulubione'){ ulub=m.w; gwiazdki(); if (ulubOn()) rysujUlub(); }
   else if (m.c==='skocz') skocz(+m.v);
@@ -456,6 +589,7 @@ polacz();
   player=new shaka.Player(wideo);
   ustawOdtwarzacz();
   player.getNetworkingEngine().registerRequestFilter(filtr);
+  player.addEventListener('buffering', zacina);
   player.addEventListener('error', e => { if (e.detail && e.detail.severity===2) blad(e.detail.code); });
   while (true){           // przy wygaslej sesji lista jest pusta az do zalogowania
     try { kanaly=await (await fetch('/channels')).json(); } catch(e){}
@@ -470,8 +604,8 @@ polacz();
   let i=s ? kanaly.findIndex(c=>c.name.toLowerCase().includes(s)) : -1;
   if (i<0) i=kanaly.findIndex(c=>String(c.id)===localStorage.kanal);
   if (location.search==='?tv'){ await fetch('/tryb?v=gra').catch(()=>{}); history.replaceState(0,'','/'); }
-  try { const w=await (await fetch('/tryb?start=1')).json(), n=kanaly.findIndex(c=>String(c.id)===w.kanal); tryb=w.tryb==='kal' ? 'gra' : w.tryb||'gra'; if (w.tryb==='kal') fetch('/tryb?v=gra'); if (n>=0) i=n; } catch(e){}
-  if (tryb==='yt') return location.replace('/yt');
+  try { const w=await (await fetch('/tryb?start=1')).json(), n=kanaly.findIndex(c=>String(c.id)===w.kanal); tryb=w.tryb==='cda' ? 'gra' : w.tryb||'gra'; if (tryb!==w.tryb && w.tryb) fetch('/tryb?v=gra'); if (n>=0) i=n; } catch(e){}
+  if (tryb==='yt'||tryb==='pliki') return location.replace('/'+tryb);
   gra=i<0?0:i;
   if (wolno()) graj(gra); else osd('Zatrzymano', tryb==='stop' ? 0 : 2000);
 })().catch(e => osd('Błąd startu: '+e, 0));

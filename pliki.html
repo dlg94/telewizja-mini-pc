@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>WP Pilot - TV</title>
+<!-- Pliki (F8): ten komputer, pendrive i foldery w sieci. Gra przegladarka, a czego nie umie, otwiera VLC (pliki.py). -->
+<script>
+const KARTY=new BroadcastChannel('telewizja'), jestem=()=>{ if (!document.hidden) KARTY.postMessage('jestem'); };
+KARTY.onmessage=e=>{ if (e.data==='kto') jestem(); else if (document.hidden) location.replace('about:blank'); };
+jestem(); if (document.hidden) KARTY.postMessage('kto'); document.addEventListener('visibilitychange', jestem);
+</script>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;height:100%;background:#0b0d12;color:#fff;overflow:hidden;font-family:Arial,sans-serif}
+  body.cicho{cursor:none}
+  #nak{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+  #gora{display:flex;align-items:center;gap:20px;padding:10px 20px 0;height:86px}
+  #tyt{flex:1;font-size:34px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  button{font:bold 26px Arial,sans-serif;color:#fff;background:#2b303a;border:0;border-radius:10px;padding:16px 22px;cursor:pointer;white-space:nowrap} button:hover{background:#b0202a}
+  #okno{position:absolute;left:0;right:0;top:100px;height:888px;overflow:hidden}
+  #siatka{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;padding:6px 20px;transition:transform .15s}
+  .f{height:280px;background:#1c1f26;border-radius:10px;border:5px solid transparent;overflow:hidden;cursor:pointer;text-align:center}
+  .f.fok{border-color:#fff;background:#2b303a}
+  .f .o{height:188px;display:flex;align-items:center;justify-content:center;background:#12151b;position:relative}
+  .f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .f svg{width:96px;height:96px;fill:none;stroke:#ffd54a;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+  .f p{margin:8px 10px 0;font-size:22px;line-height:1.2;max-height:53px;overflow:hidden;overflow-wrap:anywhere} .f small{font-size:18px;color:#aab}
+  .f .m{position:absolute;left:0;bottom:0;height:7px;background:#e5383b}
+  #info{position:absolute;left:0;right:0;top:300px;text-align:center;font-size:34px;line-height:1.6;padding:0 160px;color:#c8ccd4;white-space:pre-line}
+  #pomoc{position:absolute;left:20px;right:20px;bottom:16px;font-size:24px;color:#9aa;white-space:pre;overflow:hidden}
+  #foto{position:fixed;inset:0;background:#000;display:none} #foto.on{display:block} #foto img{width:100%;height:100%;object-fit:contain}
+  #fopis{position:absolute;left:0;right:0;bottom:5%;text-align:center;font-size:26px;text-shadow:0 0 6px #000,0 0 6px #000;transition:opacity .4s}
+  #graj{position:absolute;inset:0;background:#0b0d12;display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px} #graj.on{display:flex}
+  #graj svg{width:220px;height:220px;fill:none;stroke:#ffd54a;stroke-width:1.2} #graj b{font-size:52px;max-width:1600px;text-align:center} #graj span{font-size:34px;color:#c8ccd4}
+  #pas{width:1200px;height:12px;background:#2b303a;border-radius:6px} #pas i{display:block;height:100%;width:0;background:#e5383b;border-radius:6px}
+  video{position:fixed;inset:0;width:100%;height:100%;background:#000;display:none} video.on{display:block}
+  #post{position:fixed;left:6%;right:6%;bottom:7%;display:none;align-items:center;gap:26px;padding:16px 26px;background:#111d;border-radius:14px;font-size:28px} #post.on{display:flex} #post div{flex:1;height:20px;background:#444;border-radius:10px;overflow:hidden;cursor:pointer} #post i{display:block;height:100%;width:0;background:#e5383b}
+  #form{position:absolute;inset:0;background:#000c;display:none;align-items:center;justify-content:center} #form.on{display:flex} #form form{background:#1c1f26;border-radius:16px;padding:36px 44px;width:1100px;font-size:26px} #form h2{margin:0 0 10px} #form label{display:block;margin-top:16px;color:#c8ccd4} #form input{display:block;width:100%;margin-top:6px;font:28px Arial;padding:12px 14px;border-radius:8px;border:3px solid #444;background:#0b0d12;color:#fff} #form input:focus,#form button:focus{border-color:#fff;outline:3px solid #fff} #form p{min-height:62px;margin:16px 0;color:#ffb0a0;white-space:pre-line} #form button{margin-right:14px}
+  #pyt{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center} #pyt.on{display:flex} #pyt div{background:#1c1f26;border-radius:16px;padding:44px;text-align:center;font-size:36px;max-width:1300px}
+  #pyt button{font-size:32px;margin:34px 14px 0;border:5px solid transparent} #pyt .fok{border-color:#fff;background:#b0202a}
+  #osd{position:fixed;left:0;right:0;top:9%;margin:auto;width:fit-content;max-width:86%;background:#000c;padding:16px 28px;border-radius:12px;font-size:32px;display:none;z-index:9} #osd.on{display:block}
+</style></head><body>
+<div id="nak"><div id="gora"><div id="tyt"></div><button id="gor" tabindex="-1">▲</button><button id="dol" tabindex="-1">▼</button><button id="wst" tabindex="-1">◀ Wstecz</button><button id="tv" tabindex="-1">Telewizja</button></div>
+<div id="okno"><div id="siatka"></div></div><div id="info"></div><div id="pomoc"></div>
+<div id="graj"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><b id="gt"></b><span id="gk"></span><div id="pas"><i></i></div><span id="gc"></span></div>
+<div id="pyt"><div><span></span><br><button tabindex="-1"></button><button tabindex="-1">Od początku</button></div></div>
+<div id="form"><form autocomplete="off"><h2>Folder z innego komputera albo dysku sieciowego</h2><label>Adres<input name="adres" placeholder="\\192.168.1.10\Filmy" spellcheck="false"></label><label>Nazwa na ekranie (niekoniecznie)<input name="nazwa" maxlength="40"></label>
+<label>Login na tamtym komputerze (puste, jeśli niepotrzebny)<input name="user" spellcheck="false"></label><label>Hasło<input name="haslo" type="password" autocomplete="new-password"></label><p></p><button type="submit">Połącz i zapisz</button><button type="button">Anuluj</button></form></div></div>
+<video></video><div id="post"><span></span><div><i></i></div></div>
+<div id="foto"><img alt=""><div id="fopis"></div></div><div id="osd"></div>
+<script src="/nowosci.js"></script>
+<script>
+const $=i=>document.getElementById(i), KOL=6, IK={f:'<path d="M3 6h6l2 2h10v11H3z"/>',v:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',a:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  z:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17l5-4 3 2 4-4 4 4"/>',u:'<rect x="7" y="9" width="10" height="12" rx="2"/><path d="M9 9V3h6v6M11 5.5h.1M13 5.5h.1"/>',d:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 14h18M17 16.2h.1"/>',p:'<path d="M12 5v14M5 12h14"/>',s:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>'};
+let zr=null, sc=[], poz=[], w=0, ile=0, fok=null, gdzie={}, info='', nr=0, s=null, f0=null, auto=0, pyt=null, obr={szer:0,wys:0,nak:3}, tO, tM, tA, tF, tS, tL, akt=0, tWyj=0, gl={v:70,cisza:false}, vlcGra=false, form=false, usun='';
+try { const p=JSON.parse(sessionStorage.pliki||'null'); if (p){ zr=p.zr; sc=p.sc; gdzie=p.gdzie; } } catch(e){}
+const q=o=>new URLSearchParams(o), api=async u=>{ try { return await (await fetch(u)).json(); } catch(e){ return null; } }, wyslij=(co,d)=>fetch('/pliki/'+co,{method:'POST',keepalive:true,headers:{'X-TV':'1'},body:JSON.stringify(d)}).then(r=>r.json()).catch(()=>({blad:'Program nie odpowiada'}));
+const el=(t,c,x)=>{ const e=document.createElement(t); if (c) e.className=c; if (x!=null) e.textContent=x; return e; };
+const czas=t=>{ t=Math.floor(t); const g=Math.floor(t/3600), m=Math.floor(t/60)%60, k=String(t%60).padStart(2,'0'); return g?g+':'+String(m).padStart(2,'0')+':'+k:m+':'+k; };
+const rozm=b=>b<1e6?Math.max(1,Math.round(b/1e3))+' KB':b<1e9?Math.round(b/1e6)+' MB':(b/1e9).toFixed(1).replace('.',',')+' GB', klucz=()=>[zr,...sc].join('/');
+function osd(t,ms=3000){ $('osd').textContent=t; $('osd').classList.toggle('on',!!t); clearTimeout(tO); if (t) tO=setTimeout(()=>$('osd').classList.remove('on'),ms); }
+const CALY=matchMedia('(display-mode: fullscreen)'); CALY.addEventListener('change',()=>uklad());
+function uklad(){ const x=(obr.szer+obr.nak)/100, y=(obr.wys+obr.nak)/100, sw=innerWidth, sh=innerHeight; let kx=(1-2*x)*sw/1920, ky=(1-2*y)*sh/1080; if (!CALY.matches) kx=ky=Math.min(kx,ky);
+  $('nak').style.transform=`translate(${(sw-1920*kx)/2}px,${(sh-1080*ky)/2}px) scale(${kx},${ky})`; for (const e of [$('foto'),document.querySelector('video')]) Object.assign(e.style,{left:obr.szer+'vw',top:obr.wys+'vh',width:100-2*obr.szer+'vw',height:100-2*obr.wys+'vh'}); }
+addEventListener('resize',uklad); uklad(); fetch('/obraz').then(r=>r.json()).then(o=>{obr=o;uklad();}).catch(()=>{});
+const ikona=k=>{ const x=document.createElementNS('http://www.w3.org/2000/svg','svg'); x.setAttribute('viewBox','0 0 24 24'); x.innerHTML=IK[k]; return x; };
+// ---- lista ----
+async function wczytaj(cicho){ const ja=++nr; clearTimeout(tL); if (!cicho){ poz=[]; info='Wczytuję...'; rysuj(); }
+  if (!zr){ const o=await api('/pliki/zrodla'); if (ja!==nr) return; const n=o?[...o,{id:'+',n:'Dodaj folder z sieci',op:'inny komputer albo NAS',k:'p'}]:[], stare=JSON.stringify(poz); poz=n; info=o?'':'Program nie odpowiada';
+    if (!cicho||JSON.stringify(poz)!==stare) rysuj(); tL=setTimeout(()=>s||pyt||form||f0!==null?0:wczytaj(true),3000); return; }
+  const o=await api('/pliki/lista?'+q({z:zr,p:sc.join('/')})); if (ja!==nr) return;
+  if (!o||o.blad){ poz=[]; info=(o?o.blad:'Program nie odpowiada')+'\n\nWstecz wraca do listy dysków'; }
+  else { poz=o.p; info=poz.length?'':'Nie ma tu filmów, muzyki ani zdjęć'+(o.inne?' (innych plików: '+o.inne+')':''); if (o.ucieto) osd('Pokazuję pierwsze '+poz.length+' pozycji, pominięte: '+o.ucieto,5000); }
+  rysuj(); }
+function rysuj(){ w=Math.max(0,Math.min(gdzie[klucz()]||0,poz.length-1)); ile=0; fok=null; $('siatka').replaceChildren(); $('info').textContent=info; const zrn=zr&&gdzie['n'+zr];
+  $('tyt').textContent=zr?[zrn||'Dysk',...sc].join('  ›  '):'Pliki'; $('pomoc').textContent=zr?'◀▶▲▼ wybór   Enter otwórz   Esc wstecz   F8 dyski      w filmie: ◀▶ głośność  ▲▼ inny plik  A / D przewijanie  0–9 część':'◀▶▲▼ wybór   Enter otwórz   Delete usuwa folder z sieci   Esc / F1 telewizja'; zaznacz(); }
+function doloz(){ const n=Math.min(poz.length,w+KOL*4); if (n<=ile) return; $('siatka').append(...poz.slice(ile,n).map((f,x)=>{ const i=ile+x, d=el('div','f'), o=el('div','o'); o.append(ikona(f.k));
+    if (f.k==='v'||f.k==='z'){ const m=el('img'); m.alt=''; m.onerror=()=>m.remove(); m.src='/pliki/mini?'+q({z:zr,p:[...sc,f.n].join('/')}); o.append(m); } if (f.m&&f.d){ const m=el('div','m'); m.style.width=100*f.m/f.d+'%'; o.append(m); }
+    d.append(o,el('p','',f.n),el('small','',f.op!=null?f.op:f.m?'przerwany na '+czas(f.m):f.r?rozm(f.r):'')); d.onclick=()=>{ w=i; zaznacz(); otworz(); }; return d; })); ile=n; }
+function zaznacz(){ if (poz.length){ gdzie[klucz()]=w; doloz(); if (fok) fok.classList.remove('fok'); fok=$('siatka').children[w]; if (fok) fok.classList.add('fok'); } sessionStorage.dyski=JSON.stringify({zr,sc,gdzie}); $('siatka').style.transform=`translateY(${-Math.max(0,Math.floor(w/KOL)-1)*296}px)`; }
+function otworz(){ const f=poz[w]; if (!f||pyt||form) return;
+  if (f.id==='+') return pokazForm(); if (f.id){ zr=f.id; sc=[]; gdzie['n'+zr]=f.n; return void wczytaj(); } if (f.k==='f'){ sc.push(f.n); return void wczytaj(); }
+  if (f.k==='z') return pokazFoto(poz.filter(x=>x.k==='z').indexOf(f)); if (f.m) return pytaj(f); wlacz(f,0); }
+function wstecz(){ if (!zr) return wyjdz(); if (sc.length) sc.pop(); else zr=null; wczytaj(); }
+// ---- film i muzyka ----
+const V=document.querySelector('video'), sc1=f=>[...sc,f.n].join('/'), glosnosc=()=>{ V.volume=gl.v/100; V.muted=gl.cisza; }; let tP, tD, tV;
+fetch('/glos').then(r=>r.json()).then(g=>{ gl=g; glosnosc(); }).catch(()=>{});
+function wlacz(f,od){ zapamietaj(); clearTimeout(tD); s={f,k:f.k,od}; gdzie[klucz()]=w=poz.indexOf(f); zaznacz(); if (!f.b) return doVlc();
+  osd(f.n,3000); V.classList.toggle('on',f.k==='v'); if (f.k==='a') muzyka(); V.src='/pliki/plik?'+q({z:zr,p:sc1(f)}); glosnosc(); const ja=s;
+  V.onloadedmetadata=()=>{ if (s!==ja) return; if (f.k==='v'&&!V.videoWidth) return doVlc(); if (od) V.currentTime=od; }; V.play().catch(()=>{});
+  V.onplaying=()=>{ clearTimeout(tD); if (f.k==='v'&&!gl.cisza&&gl.v&&V.webkitAudioDecodedByteCount===0) tD=setTimeout(()=>{ if (s===ja&&!V.paused&&V.webkitAudioDecodedByteCount===0) doVlc(true); },2500); };
+  V.onerror=()=>{ if (s===ja) doVlc(); }; V.onended=()=>{ if (s===ja){ zapamietaj(); nast(1)||stop(); } }; }
+// Brave nie zna obrazu albo dzwieku z tego pliku
+async function doVlc(cichy){ const ja=s, t=Math.floor(V.currentTime||s.od||0), jest=await api('/pliki/vlc'); if (s!==ja) return;
+  if (cichy&&!(jest&&jest.jest)) return osd('Brave nie odtwarza dźwięku tego filmu. Z zainstalowanym VLC będzie działać',8000);
+  V.pause(); const o=await wyslij('vlc',{z:zr,p:sc1(ja.f),od:t}); if (s!==ja) return wyslij('stop',{}); wyczysc();
+  if (!o.ok){ s=null; osd(o.blad,8000); return wczytaj(); }
+  s={f:ja.f,k:ja.k,vlc:true}; osd('Otwieram w VLC. Esc kończy',6000); clearTimeout(tV); tV=setTimeout(pilnujVlc,1500); }
+async function pilnujVlc(){ if (!s||!s.vlc) return; const o=await api('/pliki/vlc'); if (!s||!s.vlc) return; if (o&&o.gra) tV=setTimeout(pilnujVlc,1000); else { s=null; wczytaj(); focus(); } }
+function wyczysc(){ clearTimeout(tD); V.onerror=V.onended=V.onplaying=V.onloadedmetadata=null; V.pause(); V.removeAttribute('src'); V.load(); V.classList.remove('on'); $('graj').classList.remove('on'); $('post').classList.remove('on'); }
+function zapamietaj(){ if (!s||s.vlc||s.k!=='v'||!(V.duration>60)||!isFinite(V.duration)||V.readyState<1) return Promise.resolve(); return wyslij('miejsce',{z:zr,p:sc1(s.f),t:Math.floor(V.currentTime),d:Math.floor(V.duration)}); }
+setInterval(()=>{ if (s&&!V.paused) zapamietaj(); },15000); addEventListener('pagehide',zapamietaj);
+async function stop(){ if (!s) return; if (s.vlc){ s=null; await wyslij('stop',{}); } else { const p=zapamietaj(); s=null; wyczysc(); await p; } $('osd').classList.remove('on'); wczytaj(); }
+function nast(o){ const l=poz.filter(x=>x.k===s.k), f=l[l.indexOf(s.f)+o]; if (!f) return false; wlacz(f,0); return true; }
+const pasek=()=>{ const d=V.duration||0, t=V.currentTime; return [(V.paused?'❚❚  ':'')+czas(t)+(isFinite(d)&&d?' / '+czas(d):''),(d?100*t/d:0)+'%']; };
+function muzyka(){ if (!s||s.k!=='a'||s.vlc) return; const l=poz.filter(x=>x.k==='a'), [t,p]=pasek(); $('gt').textContent=s.f.n.replace(/\.[^.]+$/,''); $('gk').textContent=(l.indexOf(s.f)+1)+' z '+l.length; $('gc').textContent=t; $('pas').firstChild.style.width=p; $('graj').classList.add('on'); }
+function postep(ms=3500){ if (!s||s.vlc||s.k!=='v') return muzyka(); const [t,p]=pasek(); $('post').firstChild.textContent=t; $('post').querySelector('i').style.width=p; $('post').classList.add('on'); clearTimeout(tP); if (ms) tP=setTimeout(()=>$('post').classList.remove('on'),ms); }
+V.ontimeupdate=()=>{ if (s&&s.k==='a') muzyka(); else if ($('post').classList.contains('on')){ const [t,p]=pasek(); $('post').firstChild.textContent=t; $('post').querySelector('i').style.width=p; } };
+function skocz(t){ if (!s||s.vlc||!isFinite(V.duration)) return; V.currentTime=Math.max(0,Math.min(V.duration-2,t)); postep(V.paused?0:3500); }
+function pauza(){ if (!s||s.vlc) return; if (V.paused){ V.play().catch(()=>{}); postep(); } else { V.pause(); zapamietaj(); postep(0); } }
+let trz=0, akt2=0; function przewin(kier,powt){ const n=Date.now(); if (!powt){ trz=n; return skocz(V.currentTime+30*kier); } if (n-akt2<250) return; akt2=n; skocz(V.currentTime+kier*(n-trz<2500?20:n-trz<5000?60:120)); }
+$('post').children[1].onclick=e=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect(); skocz((e.clientX-r.left)/r.width*V.duration); }; V.onclick=pauza;
+function pytaj(f){ const b=$('pyt').querySelectorAll('button'); let ile=10; const pokaz=()=>{ b.forEach((x,i)=>x.classList.toggle('fok',i===pyt.w)); b[0].textContent='Kontynuuj od '+czas(f.m)+' ('+ile+')'; };
+  pyt={w:0,zmien(o){ pyt.w=(pyt.w+o+2)%2; pokaz(); },wybierz(i){ clearInterval(pyt.t); pyt=null; $('pyt').classList.remove('on'); if (i>=0) wlacz(f,i?0:f.m); }}; $('pyt').querySelector('span').textContent=f.n; b.forEach((x,i)=>x.onclick=()=>pyt&&pyt.wybierz(i));
+  pyt.t=setInterval(()=>{ if (--ile<=0) pyt.wybierz(0); else pokaz(); },1000); $('pyt').classList.add('on'); pokaz(); }
+// ---- nowy folder z sieci ----
+function pokazForm(){ form=true; const f=document.forms[0]; f.reset(); f.querySelector('p').textContent=''; $('form').classList.add('on'); f.adres.focus(); }
+function zamknijForm(){ form=false; document.forms[0].haslo.value=''; $('form').classList.remove('on'); document.activeElement.blur(); wczytaj(true); }
+document.forms[0].onsubmit=async e=>{ e.preventDefault(); const f=e.target, p=f.querySelector('p'), b=f.querySelector('button'); if (b.disabled) return; b.disabled=true; p.textContent='Łączę, to może potrwać kilkanaście sekund...';
+  const o=await wyslij('siec',{adres:f.adres.value,nazwa:f.nazwa.value,user:f.user.value,haslo:f.haslo.value}); b.disabled=false; if (o.ok){ zamknijForm(); osd('Dodane'); } else p.textContent=o.blad; };
+document.forms[0].querySelector('[type=button]').onclick=zamknijForm;
+function usunSiec(){ const f=poz[w]; if (zr||!f||f.k!=='s') return; if (usun!==f.id){ usun=f.id; setTimeout(()=>usun='',4000); return osd('Jeszcze raz Delete, żeby usunąć z listy: '+f.n+'. Pliki zostaną',4000); } usun=''; wyslij('usun',{id:f.id}).then(()=>wczytaj(true)); }
+// ---- zdjecia ----
+const adrF=f=>'/pliki/plik?'+q({z:zr,p:[...sc,f.n].join('/')}); let zdj=[];
+function pokazFoto(i){ zdj=poz.filter(x=>x.k==='z'); if (!zdj.length) return; f0=(i+zdj.length)%zdj.length; const f=zdj[f0], m=$('foto').querySelector('img'), ja=f; $('foto').classList.add('on'); clearTimeout(tA);
+  $('fopis').textContent=f.n+'   '+(f0+1)+' z '+zdj.length+(auto?'   ▶ pokaz':''); $('fopis').style.opacity=1; clearTimeout(tF); tF=setTimeout(()=>$('fopis').style.opacity=0,3500);
+  const dalej=()=>{ if (f0===null||zdj[f0]!==ja) return; if (auto) tA=setTimeout(()=>pokazFoto(f0+1),6000); if (zdj.length>1) new Image().src=adrF(zdj[(f0+1)%zdj.length]); };
+  m.onload=dalej; m.onerror=()=>{ if (f0!==null&&zdj[f0]===ja){ $('fopis').textContent=f.n+': tego zdjęcia nie umiem pokazać'; dalej(); } }; m.src=adrF(f); w=poz.indexOf(f); gdzie[klucz()]=w; }
+function zamknijFoto(){ f0=null; auto=0; clearTimeout(tA); $('foto').classList.remove('on'); $('foto').querySelector('img').removeAttribute('src'); zaznacz(); }
+function pokazAuto(){ auto=auto?0:1; pokazFoto(f0); osd(auto?'Pokaz zdjęć: co 6 sekund':'Pokaz zatrzymany',2000); }
+$('foto').onclick=e=>pokazFoto(f0+(e.clientX<innerWidth/3?-1:1));
+// ---- pilot ----
+const tryb=v=>fetch('/tryb?v='+v).catch(()=>{}), glos=d=>fetch('/glos?d='+d).catch(()=>{}), doTv=()=>tryb('gra');
+function wyjdz(){ document.body.style.visibility='hidden'; clearTimeout(tWyj); tWyj=setTimeout(()=>{ doTv(); setTimeout(()=>{ document.body.style.visibility=''; tWyj=0; },5000); },500); }      // kilka Esc pod rzad
+const wroc=()=>pyt?pyt.wybierz(-1):s?stop():f0!==null?zamknijFoto():wstecz(), krok=o=>{ if (poz.length){ w=Math.max(0,Math.min(poz.length-1,w+o)); zaznacz(); } };
+$('tv').onclick=doTv; $('wst').onclick=wroc; $('gor').onclick=()=>krok(-KOL); $('dol').onclick=()=>krok(KOL); $('graj').onclick=pauza;
+addEventListener('contextmenu',e=>{ if (form) return; e.preventDefault(); wroc(); }); let kolko=0;
+addEventListener('wheel',e=>{ if (form) return; e.preventDefault(); if (Date.now()-kolko<90) return; kolko=Date.now(); const d=e.deltaY>0?1:-1; if (s) glos(d>0?'down':'up'); else if (f0!==null) pokazFoto(f0+d); else krok(d*KOL); },{passive:false});
+addEventListener('keydown',e=>{
+  if (Date.now()-akt>1000){ akt=Date.now(); fetch('/akt').catch(()=>{}); }
+  if (form){ if (e.key==='Escape'){ e.preventDefault(); zamknijForm(); } e.stopPropagation(); return; }
+  if (e.key==='F11'||e.key==='F7') return;
+  if (e.ctrlKey||e.altKey||e.metaKey||['Shift','Control','Alt','Meta','AltGraph','CapsLock'].includes(e.key)) return;
+  const k=e.key.length===1?e.key.toLowerCase():e.key; e.preventDefault(); e.stopPropagation(); if (tWyj) return wyjdz();
+  if (k==='PageUp'||k==='AudioVolumeUp') return glos('up'); if (k==='PageDown'||k==='AudioVolumeDown') return glos('down'); if (k==='AudioVolumeMute'||k==='m') return glos('mute');
+  if (e.repeat&&!k.startsWith('Arrow')&&!(s&&(k==='a'||k==='d'))) return;
+  if (['F1','F2','Tab'].includes(k)) return doTv(); if (k==='F3') return tryb('yt'); if (k==='F6') return tryb('cda');
+  if (['Escape','Backspace','GoBack','BrowserBack'].includes(k)) return wroc(); const ok=k==='Enter'||k===' '||k==='MediaPlayPause';
+  if (pyt){ if (k.startsWith('Arrow')) pyt.zmien(k==='ArrowLeft'||k==='ArrowUp'?-1:1); else if (ok) pyt.wybierz(pyt.w); return; }
+  if (s){ if (k==='ArrowLeft') glos('down'); else if (k==='ArrowRight') glos('up'); else if (k==='a'||k==='d') przewin(k==='a'?-1:1,e.repeat); else if (e.repeat) return;
+    else if (k==='ArrowUp'||k==='MediaTrackPrevious') s.vlc||nast(-1); else if (k==='ArrowDown'||k==='MediaTrackNext') s.vlc||nast(1); else if (ok) pauza(); else if (/^[0-9]$/.test(k)) skocz(V.duration*k/10); return; }
+  if (f0!==null){ if (k==='ArrowLeft'||k==='ArrowUp') pokazFoto(f0-1); else if (k==='ArrowRight'||k==='ArrowDown') pokazFoto(f0+1); else if (ok) pokazAuto(); return; }
+  if (k==='Delete') return usunSiec(); if (k==='F8'){ zr=null; sc=[]; return void wczytaj(); } if (k==='Home') return krok(-9999); if (k==='Enter') return otworz();
+  if (k==='ArrowUp') w>=KOL&&krok(-KOL); else if (k==='ArrowDown') Math.floor(w/KOL)<Math.floor((poz.length-1)/KOL)&&krok(KOL); else if (k==='ArrowLeft') krok(-1); else if (k==='ArrowRight') krok(1);
+},true);
+addEventListener('mousemove',()=>{ document.body.classList.remove('cicho'); clearTimeout(tM); tM=setTimeout(()=>document.body.classList.add('cicho'),3500); if (s&&!s.vlc&&s.k==='v') postep(V.paused?0:3500); });
+// ---- polecenia z programu i telefonu ----
+function idz(t){ if (t&&t!=='pliki') location.replace(['yt','cda'].includes(t)?'/'+t:'/'); }
+let zd, slychac=0;
+function polacz(){ if (zd) zd.close(); slychac=Date.now(); zd=new EventSource('/zdarzenia'); zd.onmessage=e=>{ slychac=Date.now(); const m=JSON.parse(e.data);
+  if (m.c==='tryb') idz(m.v); else if (m.c==='glos'){ gl=m; glosnosc(); osd(m.cisza?'Wyciszone':'Głośność '+m.v+'%',2000); } else if (m.c==='klawisz') document.body.dispatchEvent(new KeyboardEvent('keydown',{key:m.v,bubbles:true,cancelable:true})); else if (m.c==='pauza'){ if (s) pauza(); else if (f0!==null) pokazAuto(); }
+  else if (m.c==='obraz'){ obr=m.w; uklad(); } else if (m.c==='ostrzezenie') osd(m.t||'',125000); }; }
+polacz(); setInterval(()=>{ if (zd.readyState===2||Date.now()-slychac>12000) polacz(); },3000);
+addEventListener('pageshow',e=>{ if (e.persisted) location.reload(); });
+fetch('/tryb').then(r=>r.json()).then(t=>idz(t.tryb)).catch(()=>{}); 
+wczytaj();
+</script></body></html>

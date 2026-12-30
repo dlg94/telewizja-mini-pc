@@ -1,0 +1,43 @@
+name: Instalator
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  buduj:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r instalator/wymagania.txt
+      - run: pyinstaller --noconfirm --distpath dist --workpath build instalator/Telewizja.spec
+      - name: Instalator
+        shell: pwsh
+        run: |
+          $w = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) } else { "0.0.$env:GITHUB_RUN_NUMBER" }
+          $i = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $i)) { choco install innosetup -y --no-progress }
+          & $i "/DWERSJA=$w" instalator\Telewizja.iss; if ($LASTEXITCODE) { exit 1 }
+      - name: Próba instalacji i programu
+        shell: pwsh
+        run: |
+          $s = Get-Item dist\Telewizja-instalator-*.exe
+          Start-Process $s '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=pulpit' -Wait
+          $k = "$env:LOCALAPPDATA\Programs\Telewizja"
+          & instalator\sprawdz.ps1 "$k\Telewizja.exe"
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Telewizja.lnk")) { throw 'Brak skrotu na pulpicie' }
+          Start-Process "$k\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait; Start-Sleep 3
+          if (Test-Path "$k\Telewizja.exe") { throw 'Odinstalowanie nie usunelo programu' }
+          (Get-FileHash $s -Algorithm SHA256).Hash + '  ' + $s.Name | Tee-Object dist\SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: instalator, path: "dist/*.*"}
+      - name: Wydanie
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release create $env:GITHUB_REF_NAME (Get-Item dist\Telewizja-instalator-*.exe) dist\SHA256.txt --prerelease --title "Telewizja $env:GITHUB_REF_NAME" --notes "Pobierz plik **Telewizja-instalator** i uruchom go. Windows może ostrzec przed nieznanym wydawcą, bo program nie ma płatnego podpisu: Więcej informacji, Uruchom mimo to."

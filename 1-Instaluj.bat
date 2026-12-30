@@ -16,8 +16,8 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Telewizja.lnk'); $s.TargetPath='%~dp0.venv\Scripts\pythonw.exe'; $s.Arguments='start.py'; $s.WorkingDirectory='%~dp0'; $s.Save()"
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Zakladki YouTube.lnk'); $s.TargetPath='%~dp0.venv\Scripts\pythonw.exe'; $s.Arguments='zakladki.py'; $s.WorkingDirectory='%~dp0'; $s.Save()"
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Telewizja.lnk'); $s.TargetPath='%~dp0.venv\Scripts\pythonw.exe'; $s.Arguments='telewizja.py'; $s.WorkingDirectory='%~dp0'; $s.Save()"
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Zakladki YouTube.lnk'); $s.TargetPath='%~dp0.venv\Scripts\pythonw.exe'; $s.Arguments='telewizja.py zakladki'; $s.WorkingDirectory='%~dp0'; $s.Save()"
 echo Gotowe. Na pulpicie sa skroty Telewizja i Zakladki YouTube.
-echo Teraz uruchom raz plik 2-Wlacz-Widevine.
+echo Teraz uruchom 2-Przygotowanie.
 pause

@@ -1,33 +1,57 @@
-﻿TELEWIZJA NA MINI PC (WP Pilot + YouTube w Brave)
+﻿TELEWIZJA (WP Pilot, YouTube, CDA i wlasne pliki w Brave)
 
-Co musi byc na mini PC: Windows 10/11, Brave (brave.com), Python 3 (winget install Python.Python.3.12).
-
-1. Skopiuj caly folder mini-pc na mini PC, bez podfolderu "dane", jesli jest.
-2. Uruchom 1-Instaluj. Na pulpicie pojawi sie skrot Telewizja.
-3. Uruchom 2-Wlacz-Widevine i w Brave wlacz Widevine (raz, do kanalow kodowanych).
-4. Uruchom Telewizja. Na ekranie bedzie kod: wpisz go na telefonie i zatwierdz.
-5. Autostart-wlacz uruchamia telewizje razem z komputerem.
+INSTALACJA
+1. Uruchom Telewizja-instalator. Windows moze ostrzec przed nieznanym wydawca: Wiecej informacji, Uruchom mimo to.
+2. Otworzy sie okno Przygotowanie telewizji. Pomoze zainstalowac Brave, wlaczyc Widevine (kanaly kodowane, np. TVN),
+   zainstalowac VLC (wlasne pliki, ktorych nie zagra Brave) i przepuscic telefon przez zapore.
+3. Kliknij Wlacz telewizje. Na ekranie bedzie kod do WP Pilota: wpisz go na telefonie i zatwierdz.
+Okno z punktu 2 otworzysz znowu z menu Start: Przygotowanie telewizji.
 
 KLAWISZE
 gora / dol          kanal            lewo / prawo    glosnosc
 Enter albo F1       lista kanalow    U               ulubione
 Q W E R / A S D F / Z X C V          kanal ulubiony
 0-9                 numer kanalu     spacja          pauza
-F2 program TV       F3 YouTube       F4 kalendarz i powrot
+F2 program TV       F3 YouTube
+F5 filmy i powtorki (nagrania z ostatnich 7 dni z kanalow w Twoim pakiecie)
+F7 nowe filmy z zakladek YouTube i historia powiadomien (strzalki, Enter wlacza film, Esc zamyka)
+F8 pliki: dyski, pendrive, siec
 F9 ustawienia       M wycisz         Esc zamknij okno
+F6 darmowe filmy z CDA (potrzebne wlasne konto CDA): pisz tytul, zeby szukac, Enter otwiera film; drugie F6 otwiera cale CDA
+W CDA: strzalki i Enter, Esc wstecz (ze strony glownej do listy darmowych), F6 lista darmowych, F1 telewizja, PageUp / PageDown glosnosc.
+Transmisje: F3, zakladka Na zywo pokazuje, kto z listy w pliku na-zywo.json wlasnie nadaje.
+Cale filmy z YouTube: F3, zakladka Filmy (polskie, z lektorem, z napisami; pisz tytul, zeby szukac).
+W filmie z YouTube: A / D przewijanie o 30 s, przytrzymane przewija coraz szybciej, 0-9 skok do czesci filmu (5 = polowa).
+Przerwany film (od 5 minut) pyta, czy kontynuowac, czy zaczac od poczatku.
 W calym YouTube: F1 telewizja, F3 zakladki, PageUp / PageDown glosnosc.
+
+W nagraniu: lewo / prawo przewijanie o 30 s, gora / dol glosnosc, Enter albo spacja pauza,
+Home od poczatku, Esc lista, F1 telewizja. Program pamieta, gdzie skonczyles.
+
+PLIKI (F8)
+Filmy, muzyka i zdjecia z tego komputera, pendrive'ow, dyskow USB i folderow udostepnionych w sieci. Program niczego w nich nie zmienia.
+Strzalki i Enter, Esc wstecz, F8 lista dyskow. W filmie: lewo / prawo glosnosc, gora / dol inny plik, A / D przewijanie, 0-9 czesc filmu, spacja pauza.
+Zdjecia: strzalki, Enter wlacza pokaz. Przerwany film (od minuty) pyta, czy kontynuowac.
+Folder z sieci: kafelek Dodaj folder z sieci, adres np. \\192.168.1.10\Filmy, login i haslo z tamtego komputera. Delete dwa razy usuwa go z listy.
+Czego Brave nie zagra (np. AVI, dzwiek AC3 i DTS), otwiera sie w VLC: te same klawisze, Esc konczy. W VLC program nie pamieta miejsca w filmie.
 
 MYSZ
 Rusz mysza: na dole pojawia sie pasek przyciskow. Kolko zmienia glosnosc, klikniecie otwiera liste kanalow.
 Na YouTube prawy przycisk myszy to wstecz.
 Gwiazdka przy kanale na liscie dodaje go do ulubionych.
 
+KANALY Z INTERNETU
+Na koncu listy, za kanalami WP: 18 kanalow TVP (Info, Sport, Kultura, Historia i inne), 4fun Kids, Euronews, Super Express TV, Telewizja Biznesowa, Czworka, EWTN.
+Nadaja je za darmo same stacje, bez konta i bez programu TV. Lista jest w pliku darmowe.json.
+
 TELEFON
 Ustawienia (F9), Sterowanie z telefonu: wlacz. Na ekranie pojawi sie adres i PIN. Telefon musi byc w tym samym Wi-Fi.
-Raz uruchom 5-Telefon-zapora i kliknij Tak: bez tego zapora Windows moze blokowac telefon. PIN wpisuje sie raz na kazdym telefonie.
+Raz otworz Przygotowanie telewizji i przy telefonie kliknij Zezwol: bez tego zapora Windows moze blokowac telefon. PIN wpisuje sie raz na kazdym telefonie.
 
+Jakosc obrazu: Ustawienia (F9), Jakosc obrazu: Auto, 1080p, 720p, 576p, 480p albo 360p. Stala jakosc to najlepsza, jaka kanal ma do tej wysokosci.
+Okno zamiast calego ekranu: F11 albo Ustawienia, Widok. Drugi raz wraca na caly ekran. Program pamieta wybor przy nastepnym uruchomieniu.
 Minimalizacja: Ustawienia, Minimalizuj. Powrot: ikona Brave na pasku zadan albo Alt+Tab. Dzwiek gra dalej.
 Zamykanie: Ustawienia, Zamknij program (dwa razy) albo Alt+F4.
 Zakladki YouTube: na ekranie YouTube przycisk Ustawienia albo F9. Bez wlaczania telewizji: skrot Zakladki YouTube
-na pulpicie - wklej linki do kanalow lub filmow, po jednym w linii, i nacisnij Dodaj do zakladki.
-Logowanie i ustawienia sa w podfolderze "dane" - nie wysylaj go nikomu.
+w menu Start - wklej linki do kanalow lub filmow, po jednym w linii, i nacisnij Dodaj do zakladki.
+Logowanie i ustawienia sa w folderze %LOCALAPPDATA%\Telewizja\dane (przy uruchamianiu ze zrodel: podfolder "dane") - nie wysylaj go nikomu.

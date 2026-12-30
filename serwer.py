@@ -11,21 +11,26 @@ import queue
 import re
 import sys
 import requests
+import cda
 import epg
+import filmy_yt
+import na_zywo
 import obraz
 import okno
 import pilot
+import pliki
+import powtorki
 import wylacznik
 import yt
 from dane_folder import DANE, TU, zamien
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urljoin, urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 API = "https://pilot.wp.pl/api/"
 BASE = "https://pilot.wp.pl/"
 COOKIES_FILE = os.path.join(DANE, "cookies.json")
 HOST = "127.0.0.1"      # tylko ten komputer
-PORT = 8910
+PORT = int(os.environ.get("TV_SERWER_PORT", 8910))      # inny tylko w probach: dodatek zna 8910
 
 HEA_LOGIN = {
     "User-Agent": "Mozilla/5.0 (Linux; Android 11; Smart TV Build/AR2101; wv)",
@@ -137,7 +142,7 @@ def pilnuj_sesji():
             if stan and CHANS:
                 pokaz_logowanie(None)
                 if not epg_dziala:
-                    epg.start([c["id"] for c in CHANS]); epg_dziala = True
+                    epg.start([c["id"] for c in CHANS], darmowe()); epg_dziala = True
             elif not CHANS:
                 pokaz_logowanie({"info": "Łączę z WP Pilotem... Sprawdź internet, jeśli to długo trwa."})
                 time.sleep(5); continue
@@ -166,6 +171,53 @@ def channels():
             if c.get("access_status") in ("free", "subscribed")]
 
 
+def darmowe():
+    """Kanaly nadawane za darmo w internecie przez same stacje (darmowe.json); stoja na koncu listy, za kanalami WP"""
+    try:
+        with open(os.path.join(TU, "darmowe.json"), encoding="utf-8") as f:
+            return [k for k in json.load(f) if k["id"].startswith("net-") and k["name"] and ("tvp" in k or k["url"].startswith("https://"))]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        print("darmowe.json:", repr(e)[:150], flush=True)
+        return []
+
+
+def strumien_tvp(nr):
+    """Adres obrazu z TVP VOD (bez logowania); bywa wazny krotko, wiec pobierany przy kazdym wlaczeniu"""
+    try:
+        r = requests.get("https://vod.tvp.pl/api/products/%d/videos/playlist" % int(nr), headers={"User-Agent": UA},
+                         params={"platform": "BROWSER", "videoType": "LIVE"}, timeout=10)
+        r.raise_for_status()
+        d = r.json()
+        if d.get("drm"):
+            print("TVP: kanal chwilowo kodowany", nr, flush=True)
+            return None
+        url = d["sources"]["HLS"][0]["src"]
+        url = "https:" + url if url.startswith("//") else url
+        for _ in range(3):                # pierwszy adres tylko przekierowuje na serwer z obrazem, a przegladarka tego kroku nie przejdzie
+            with requests.get(url, headers={"User-Agent": UA}, timeout=10, allow_redirects=False, stream=True) as r:
+                if not r.is_redirect:
+                    r.raise_for_status()
+                    break
+                url = urljoin(url, r.headers["Location"])
+        return url
+    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as e:
+        print("TVP:", repr(e)[:150], flush=True)
+        return None
+
+
+def info_darmowego(cid):
+    powtorki.stop()
+    close_stream(biezacy_token["t"])      # WP liczy, ile gra naraz
+    biezacy_token["t"] = None
+    k = next((k for k in darmowe() if k["id"] == cid), {})
+    url = strumien_tvp(k["tvp"]) if "tvp" in k else k.get("url")
+    return {"ok": bool(url), "drm": False, "typ": "hls", "manifest": url, "licencja": None, "wprost": True}
+
+
+def ciastka():
+    return {c.name: c.value for c in list(s.cookies)}
+
+
 def close_stream(token):
     if not token:
         return
@@ -192,6 +244,7 @@ def wybierz(streams, rodzaj):
 
 def info_kanalu(cid):
     # Zamykamy poprzedni strumien, potem pobieramy dane biezacego kanalu.
+    powtorki.stop()
     close_stream(biezacy_token["t"])
     biezacy_token["t"] = None
 
@@ -257,17 +310,17 @@ def naglowki_licencja():
 # =================== strona HTML ===================
 
 PLIK_STRONY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "strona.html")
-STAN = {"s": "{}", "kal": 0}      # kal: licznik nacisniec F4 (kalendarz na tablecie)
+STAN = {"s": "{}"}
 # gra - na TV, tablet - na ekranie tabletu, stop - zatrzymane, brak - telewizor wylaczony,
 # yt - YouTube (karte przelacza dodatek tv-yt)
-TRYBY = ("gra", "tablet", "stop", "brak", "yt", "kal")
+TRYBY = ("gra", "tablet", "stop", "brak", "yt", "cda", "pliki")
 TRYB = {"v": "gra", "kanal": None}       # kanal: wybrany na panelu podczas YouTube
 CZAS = wylacznik.Wylacznik()
 SLUCHACZE = set()              # otwarte strony (TV) czekajace na polecenia
 BLOKADA_GLOSU = threading.Lock()
 
 
-HISTORIA = collections.deque(maxlen=30)    # dla dodatku w "Calym YouTube" i kalendarzu: pyta /czekaj
+HISTORIA = collections.deque(maxlen=30)    # dla dodatku w "Calym YouTube" i CDA: pyta /czekaj
 NOWE = threading.Condition()
 NUMER = [int(time.time() * 1000)]         # rosnie tez po ponownym uruchomieniu programu
 
@@ -292,10 +345,14 @@ def zmien_tryb(v, powod=None):
     if v in TRYBY and v != TRYB["v"]:
         TRYB["v"] = v
         rozeslij({"c": "tryb", "v": v, "powod": powod})
+        if v != "pliki":
+            pliki.stop()
+        if v not in ("gra", "tablet"):
+            threading.Thread(target=powtorki.stop, daemon=True).start()
 
 
 # strona /yt co 3 s mowi, co gra; polecenia z tabletu czekaja, az sie wczyta
-YTS = {"stan": {}, "kiedy": 0.0, "czeka": None, "kiedy_wroc": 0.0}
+YTS = {"stan": {}, "kiedy": 0.0, "czeka": None, "kiedy_wroc": 0.0, "wlacz": None}
 
 
 def yt_zyje():
@@ -320,7 +377,7 @@ def aktywnosc():
 def pilnuj_czasu():
     while True:
         time.sleep(3)
-        co = CZAS.krok(TRYB["v"] in ("gra", "tablet", "yt"))
+        co = CZAS.krok(TRYB["v"] in ("gra", "tablet", "yt", "cda", "pliki"))
         if co == "uprzedz":
             rozeslij({"c": "ostrzezenie", "t": "Za 2 minuty wyłączę. Naciśnij dowolny klawisz, żeby oglądać dalej"})
         elif co == "stop":
@@ -362,6 +419,7 @@ def glos(d):
     return wynik
 
 
+PLIK_OKNA = os.path.join(DANE, "okno.json")      # "okno" albo "caly": tak otworzy sie nastepnym razem
 PLIK_ULUB = os.path.join(DANE, "ulubione.json")
 BRAVE = {"pid": None}                     # wpisuje start.py
 ZAMKNIJ = threading.Event()               # przycisk "Zamknij program"
@@ -403,6 +461,13 @@ class Handler(BaseHTTPRequestHandler):
             except (KeyError, ValueError):
                 pass
             YTS["kiedy"] = time.monotonic()
+            if isinstance(YTS["stan"], dict) and YTS["stan"].get("id"):
+                yt.widziane([YTS["stan"]["id"]])
+            if isinstance(YTS["stan"], dict):
+                try:
+                    yt.zapamietaj(YTS["stan"])
+                except (OSError, TypeError) as e:
+                    print("YouTube, miejsce w filmie:", repr(e)[:120], flush=True)
             czeka, YTS["czeka"] = YTS["czeka"], None
             self._json({"tryb": TRYB["v"], "czeka": czeka})
             return
@@ -411,16 +476,61 @@ class Handler(BaseHTTPRequestHandler):
             self._json(pilot.stan())
             return
 
+        if sciezka == "/yt/miejsce":         # gdzie ostatnio przerwano ten film
+            self._json(yt.miejsce(parse_qs(p.query).get("id", [""])[0]))
+            return
+
+        if sciezka == "/yt/nowe":            # nowe filmy z zakladek; ok=id,id - juz widziane; cicho=1 - dymek zamkniety
+            q = parse_qs(p.query)
+            if "ok" in q:
+                yt.widziane(q["ok"][0].split(","))
+            self._json(yt.dymek("cicho" in q))
+            return
+
+        if sciezka == "/yt/historia":        # filmy z dawnych dymkow
+            self._json(yt.historia())
+            return
+
+        if sciezka == "/yt/wlacz":           # film z dymka: v=zakladka|id zostawia go dla strony /yt, bez v strona go odbiera
+            v = parse_qs(p.query).get("v", [""])[0]
+            if re.fullmatch(r"\d{1,2}\|[\w-]{11}", v):
+                YTS["wlacz"] = (v, time.monotonic())
+                aktywnosc(); zmien_tryb("yt")
+                self._json({"ok": True})
+                return
+            w, YTS["wlacz"] = YTS["wlacz"], None
+            self._json({"v": w[0] if w and time.monotonic() - w[1] < 30 else None})
+            return
+
+        if sciezka == "/nowosci.js":         # dymek z nowymi filmami, wspolny z dodatkiem do Brave
+            with open(os.path.join(TU, "dodatek", "nowosci.js"), "rb") as f:
+                dane = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(dane)))
+            self.end_headers()
+            self.wfile.write(dane)
+            return
+
         if sciezka == "/yt/ustawienia":
             self._json(yt.wszystkie())
             return
 
         if sciezka == "/yt/zakladki":
-            self._json(yt.zakladki())
+            self._json(yt.zakladki() + [na_zywo.zakladka()])      # na koncu: dymek liczy zakladki po numerach
             return
 
-        if sciezka in ("/", "/index.html", "/yt"):
-            with open(PLIK_STRONY.replace("strona.html", "yt.html") if sciezka == "/yt" else PLIK_STRONY, "rb") as f:
+        if sciezka == "/filmy/lista":
+            self._json(filmy_yt.lista())
+            return
+
+        if sciezka == "/cda/lista":
+            self._json(cda.lista())
+            return
+
+        if sciezka in ("/", "/index.html", "/yt", "/cda", "/filmy", "/pliki"):
+            with open(PLIK_STRONY.replace("strona.html", {"/yt": "yt.html", "/pliki": "pliki.html"}.get(sciezka, "cda.html")) if sciezka in ("/yt", "/cda", "/filmy", "/pliki") else PLIK_STRONY, "rb") as f:
                 dane = f.read()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -433,6 +543,8 @@ class Handler(BaseHTTPRequestHandler):
         if sciezka == "/channels":
             ch = [{"id": c["id"], "name": c["name"],
                    "ulub": any("fav" in k and bool(v) for k, v in c.items())} for c in CHANS]
+            if ch:                        # pusta lista = czekamy na WP (logowanie)
+                ch += [{"id": k["id"], "name": k["name"], "ulub": False} for k in darmowe()]
             self._json(ch)
             return
 
@@ -480,7 +592,7 @@ class Handler(BaseHTTPRequestHandler):
             aktywnosc()
             if TRYB["v"] == "yt" and c.startswith("yt"):
                 yt_polecenie(c, v)
-            elif TRYB["v"] in ("yt", "kal") and c not in ("pauza", "klawisz"):     # z YouTube i kalendarza wracamy do telewizji
+            elif TRYB["v"] in ("yt", "cda", "pliki") and c not in ("pauza", "klawisz"):     # z YouTube i CDA wracamy do telewizji
                 if c == "graj":
                     TRYB["kanal"] = v
                 zmien_tryb("gra")
@@ -501,11 +613,8 @@ class Handler(BaseHTTPRequestHandler):
             w = {"tryb": TRYB["v"]}
             if "start" in q:              # strona TV wlasnie sie wczytala
                 w["kanal"], TRYB["kanal"] = TRYB["kanal"], None
+                powtorki.stop()
             self._json(w)
-            return
-
-        if sciezka == "/kalendarz":
-            aktywnosc(); STAN["kal"] += 1; self._json({"kal": STAN["kal"]})
             return
 
         if sciezka == "/akt":
@@ -527,8 +636,33 @@ class Handler(BaseHTTPRequestHandler):
             q = parse_qs(p.query).get("s")
             if q:
                 STAN["s"] = q[0][:1000]
-            self._json(dict(json.loads(STAN["s"]), tryb=TRYB["v"], logowanie=LOGOWANIE["v"], wylacznik=CZAS.h, kal=STAN["kal"],
+                powtorki.slychac()
+            self._json(dict(json.loads(STAN["s"]), tryb=TRYB["v"], logowanie=LOGOWANIE["v"], wylacznik=CZAS.h,
                             yt=YTS["stan"] if TRYB["v"] == "yt" and yt_zyje() else None))
+            return
+
+        if sciezka.startswith("/pliki/"):
+            pliki.get(self, sciezka[7:], {k: v[0] for k, v in parse_qs(p.query).items()})
+            return
+
+        if sciezka == "/powtorki":
+            self._json(powtorki.lista())
+            return
+
+        if sciezka == "/powtorki/graj":   # najpierw zwolnij strumien kanalu: WP liczy, ile gra naraz
+            aktywnosc()
+            close_stream(biezacy_token["t"])
+            biezacy_token["t"] = None
+            try:
+                self._json(powtorki.graj((parse_qs(p.query).get("id") or [""])[0]))
+            except (requests.RequestException, OSError) as e:
+                print("Powtorki - nagranie:", repr(e)[:150], flush=True)
+                self._json({"ok": False, "blad": "Brak połączenia z WP. Sprawdź internet."})
+            return
+
+        if sciezka == "/powtorki/stop":
+            powtorki.stop()
+            self._json({"ok": True})
             return
 
         if sciezka == "/info":
@@ -537,7 +671,7 @@ class Handler(BaseHTTPRequestHandler):
             if not cid:
                 self._json({"ok": False, "blad": "brak cid"})
                 return
-            self._json(info_kanalu(cid))
+            self._json(info_darmowego(cid) if cid.startswith("net-") else info_kanalu(cid))
             return
 
         if sciezka.startswith("/p/"):
@@ -550,8 +684,24 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/p/"):
             self._proxy_post()
             return
+        if self.path == "/powtorki/licencja":
+            tresc = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 200000))
+            try:
+                kod, dane = powtorki.licencja(tresc)
+            except requests.RequestException:
+                kod, dane = 502, b""
+            self.send_response(kod)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(dane)))
+            self.end_headers()
+            self.wfile.write(dane)
+            return
+        if self.headers.get("X-TV") == "1" and self.path.startswith("/pliki/"):
+            tresc = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 20000))
+            pliki.post(self, self.path[7:], tresc)
+            return
         # naglowek X-TV: obca strona w przegladarce nie moze go wyslac, wiec nie zmieni ulubionych ani nie zamknie programu
-        if self.headers.get("X-TV") == "1" and self.path in ("/ulubione", "/zamknij", "/minimalizuj", "/telefon", "/yt/ustawienia", "/yt/sprawdz"):
+        if self.headers.get("X-TV") == "1" and self.path in ("/ulubione", "/zamknij", "/minimalizuj", "/okno", "/telefon", "/yt/ustawienia", "/yt/sprawdz"):
             tresc = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 200000))
             if self.path == "/telefon":        # wlacznik sterowania z telefonu
                 try:
@@ -572,6 +722,11 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if self.path == "/minimalizuj":
                 self._json({"ok": okno.minimalizuj(BRAVE["pid"])})
+                return
+            if self.path == "/okno":           # zglasza dodatek, gdy zmieni sie widok
+                if tresc in (b'"okno"', b'"caly"'):
+                    zapisz_json(PLIK_OKNA, json.loads(tresc))
+                self._json({"ok": True})
                 return
             if self.path == "/zamknij":
                 self._json({"ok": True}); ZAMKNIJ.set()
@@ -676,6 +831,7 @@ class Serwer(ThreadingHTTPServer):
 
 def start():
     serwer = Serwer((HOST, PORT), Handler)
+    powtorki.CIASTKA["f"] = ciastka
     for f in (pilnuj_sesji, pilnuj_czasu, serwer.serve_forever):
         threading.Thread(target=f, daemon=True).start()
     yt.start()
@@ -683,4 +839,6 @@ def start():
 
 
 def koniec():
+    pliki.stop()
+    powtorki.stop()
     close_stream(biezacy_token["t"])

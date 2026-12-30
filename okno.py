@@ -31,3 +31,17 @@ def minimalizuj(pid):
         return subprocess.run(["xdotool", "search", "--onlyvisible", "--pid", str(pid), "windowminimize", "%@"], timeout=5).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
+
+
+def na_wierzch(pid):
+    """okno programu na wierzch i klawisze do niego; Windows pozwala na to dopiero po nacisnieciu klawisza, stad udawany Alt"""
+    if os.name != "nt":
+        return True
+    import ctypes
+    u = ctypes.windll.user32
+    for h in okna(pid):
+        u.keybd_event(0x12, 0, 0, 0)
+        u.SetForegroundWindow(ctypes.c_void_p(h))
+        u.keybd_event(0x12, 0, 2, 0)
+        return True
+    return False

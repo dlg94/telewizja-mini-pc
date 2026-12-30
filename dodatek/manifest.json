@@ -1,13 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "TV: powrot z YouTube i kalendarza",
+  "name": "TV: powrot z YouTube i CDA",
   "version": "1.0",
   "permissions": ["declarativeNetRequest"],
-  "host_permissions": ["*://*.youtube.com/*", "http://localhost/*", "https://kalendarz.d4g.pl/*"],
+  "host_permissions": ["*://*.youtube.com/*", "http://localhost/*", "https://smarttv.cda.pl/*"],
   "background": {"service_worker": "tlo.js"},
   "declarative_net_request": {"rule_resources": [{"id": "tv", "enabled": true, "path": "reguly.json"}]},
   "content_scripts": [
+    {"matches": ["http://localhost/*"], "js": ["okno.js"], "run_at": "document_start"},
     {"matches": ["https://www.youtube.com/tv*"], "js": ["telewizor.js"], "run_at": "document_start", "world": "MAIN"},
-    {"matches": ["https://www.youtube.com/tv*", "https://kalendarz.d4g.pl/*"], "js": ["strona.js"], "run_at": "document_start"}
+    {"matches": ["https://smarttv.cda.pl/*"], "js": ["cda.js"], "run_at": "document_start", "world": "MAIN"},
+    {"matches": ["https://www.youtube.com/tv*", "https://smarttv.cda.pl/*"], "js": ["nowosci.js", "strona.js"], "run_at": "document_start"}
   ]
 }

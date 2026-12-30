@@ -29,11 +29,31 @@ def pobierz_mape():
     return mapa
 
 
-def odswiez(ids):
+def z_tvp(kanaly):
+    """Program kanalow TVP z internetu; TVP oddaje najwyzej dobe naraz"""
+    odp, wpisy = {k["tvp"]: k["id"] for k in kanaly}, {k["id"]: {} for k in kanaly}
+    od = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0) - datetime.timedelta(hours=1)
+    for d in (0, 1):
+        a = od + datetime.timedelta(d)
+        r = requests.get("https://vod.tvp.pl/api/products/lives/programmes", headers={"User-Agent": UA["User-Agent"]}, timeout=20,
+                         params={"lang": "PL", "platform": "BROWSER", "since": a.strftime("%Y-%m-%dT%H:%M+0000"),
+                                 "till": (a + datetime.timedelta(1)).strftime("%Y-%m-%dT%H:%M+0000"), "liveId[]": list(odp)})
+        r.raise_for_status()
+        for e in r.json():
+            c = odp.get((e.get("live") or {}).get("id"))
+            if c:
+                s, ko = (int(datetime.datetime.fromisoformat(e[x]).timestamp()) for x in ("since", "till"))
+                g = e.get("genres") or [{}]
+                wpisy[c][s] = [s, ko, e.get("title") or "", g[0].get("name") or ""]
+    return {c: [w[s] for s in sorted(w)] for c, w in wpisy.items() if w}
+
+
+def odswiez(ids, darmowe=()):
     teraz = time.time()
     if teraz - DANE["mapa_czas"] > 7 * 86400 or not DANE["mapa"]:
         DANE["mapa"], DANE["mapa_czas"] = pobierz_mape(), teraz
     odwrotnie = {n: p for p in map(str, ids) for n in DANE["mapa"].get(p, [])}
+    odwrotnie.update({k["wp"]: k["id"] for k in darmowe if "wp" in k})      # kanaly z internetu, ktore WP ma w programie
     numery, zebrane = sorted(odwrotnie), {}
     dzis = datetime.date.today()
     for dzien in (dzis - datetime.timedelta(1), dzis, dzis + datetime.timedelta(1)):
@@ -55,25 +75,36 @@ def odswiez(ids):
             program[p] = [wpisy[s] for s in sorted(wpisy)]
     if not program:
         raise RuntimeError("pusty program TV")
-    DANE["program"], DANE["czas"] = program, teraz
+    tvp, czas_ok = [k for k in darmowe if "tvp" in k], teraz
+    if tvp:
+        try:
+            program.update(z_tvp(tvp))
+        except Exception as e:            # program WP ma dzialac dalej; stary TVP zostaje, nowa proba za pol godziny
+            print("Program TVP - blad:", repr(e)[:200], flush=True)
+            program.update({k["id"]: DANE["program"][k["id"]] for k in tvp if k["id"] in DANE["program"]})
+            czas_ok = teraz - CO_ILE + 1800
+    DANE["program"], DANE["czas"] = program, czas_ok
     with open(PLIK + ".tmp", "w", encoding="utf-8") as f:
         json.dump(DANE, f, ensure_ascii=False)
     zamien(PLIK + ".tmp", PLIK)
 
 
-def start(ids):
+def start(ids, darmowe=()):
     try:
         with open(PLIK, encoding="utf-8") as f:
             DANE.update(json.load(f))
     except (OSError, ValueError):
         pass
 
+    if any(("tvp" in k or "wp" in k) and k["id"] not in DANE["program"] for k in darmowe):
+        DANE["czas"] = 0                  # doszly nowe kanaly: nie czekaj z programem
+
     def petla():
         while True:
             czekaj = CO_ILE - (time.time() - DANE["czas"])
             if czekaj <= 0:
                 try:
-                    odswiez(ids)
+                    odswiez(ids, darmowe)
                     print("Program TV: %d kanalow" % len(DANE["program"]), flush=True)
                     continue
                 except Exception as e:

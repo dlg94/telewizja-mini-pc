@@ -1,23 +1,14 @@
 # Uruchamia serwer i Brave na pelnym ekranie. Zamkniecie Brave konczy tez program.
-#   start.py            telewizja na pelnym ekranie
-#   start.py okno       w zwyklym oknie
+#   start.py            telewizja tak, jak ostatnio: na pelnym ekranie albo w oknie (F11 przelacza)
+#   start.py okno       w oknie
 #   start.py widevine   ustawienia Brave, w ktorych wlacza sie Widevine (potrzebne raz, do kanalow kodowanych)
-import glob, hashlib, os, shutil, subprocess, sys, time
+import glob, hashlib, json, os, shutil, subprocess, sys, time
 from dane_folder import DANE, TU
+from przewodnik import brave
 
 if sys.stdout is None or os.name == "nt":        # bez okna konsoli komunikaty ida do pliku
     sys.stdout = sys.stderr = open(os.path.join(DANE, "log.txt"), "w", encoding="utf-8", buffering=1)
 import serwer
-
-
-def brave():
-    if os.environ.get("BRAVE"):
-        return os.environ["BRAVE"]
-    for z in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
-        p = os.path.join(os.environ.get(z, ""), "BraveSoftware", "Brave-Browser", "Application", "brave.exe")
-        if os.environ.get(z) and os.path.exists(p):
-            return p
-    return shutil.which("brave-browser") or shutil.which("brave")
 
 
 def dodatek():
@@ -44,6 +35,14 @@ def komunikat(t):
         ctypes.windll.user32.MessageBoxW(0, t, "Telewizja", 0x40)
 
 
+def w_oknie():
+    try:
+        with open(serwer.PLIK_OKNA) as f:
+            return json.load(f) == "okno"
+    except (OSError, ValueError):
+        return False
+
+
 def main():
     co = sys.argv[1] if len(sys.argv) > 1 else ""
     b = brave()
@@ -53,11 +52,13 @@ def main():
         try:
             serwer.start()
         except OSError:
-            return komunikat("Telewizja jest już uruchomiona.")
+            return komunikat("Telewizja jest już uruchomiona. Jeśli jej nie widzisz, może działać na innym koncie Windows tego komputera.")
     adres = "http://localhost:%d/" % serwer.PORT
     arg = [b, "--user-data-dir=" + os.path.join(DANE, "brave"), "--load-extension=" + (os.path.join(TU, "dodatek-widevine") if co == "widevine" else dodatek()),
            "--no-first-run", "--no-default-browser-check", "--hide-crash-restore-bubble", "--autoplay-policy=no-user-gesture-required"]
-    arg += ["about:blank"] if co == "widevine" else [adres] if co == "okno" else ["--kiosk", adres]
+    arg += ["about:blank"] if co == "widevine" else ["--app=" + adres] + ([] if co == "okno" or w_oknie() else ["--start-fullscreen"])
+    if co != "widevine" and not os.path.exists(serwer.PLIK_OKNA):      # za pierwszym razem; potem Brave sam pamieta rozmiar okna
+        arg += ["--window-size=1280,760", "--window-position=120,80"]
     p = subprocess.Popen(arg + os.environ.get("BRAVE_DODATKOWE", "").split())
     serwer.BRAVE["pid"] = p.pid
     while p.poll() is None and not serwer.ZAMKNIJ.wait(1):
@@ -75,4 +76,5 @@ def main():
         serwer.koniec()
 
 
-main()
+if __name__ == "__main__":
+    main()

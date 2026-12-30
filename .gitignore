@@ -4,3 +4,5 @@ dane/
 __pycache__/
 _metadata/
 *.tmp
+build/
+dist/

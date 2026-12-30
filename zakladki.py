@@ -357,7 +357,8 @@ class Okno:
     def telewizja(self):
         self.zmien_nazwe()
         self.zmien_kanal()
-        subprocess.Popen([sys.executable, os.path.join(TU, "start.py")], cwd=TU)
+        from dane_folder import polecenie
+        subprocess.Popen(polecenie(), cwd=TU)
         self.r.destroy()
 
 
