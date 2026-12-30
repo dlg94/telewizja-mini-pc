@@ -1,6 +1,6 @@
 # Wszystko, co program zapisuje (logowanie, ulubione, ustawienia, profil Brave), lezy w folderze DANE:
 # w wersji exe %LOCALAPPDATA%\\Telewizja\\dane, przy uruchamianiu ze zrodel podfolder "dane".
-import os, shutil, sys, time
+import json, os, shutil, sys, time
 TU = os.path.dirname(os.path.abspath(__file__))
 EXE = bool(getattr(sys, "frozen", False))
 DANE = os.environ.get("TV_DANE") or (os.path.join(os.environ["LOCALAPPDATA"], "Telewizja", "dane") if EXE else os.path.join(TU, "dane"))
@@ -30,6 +30,15 @@ def wyczysc():
             return []
         time.sleep(0.5)
     return zostalo
+
+
+def widevine_wlaczone():
+    """przelacznik Widevine w ustawieniach Brave; pliki Brave pobiera dopiero potem, w tle"""
+    try:
+        with open(os.path.join(DANE, "brave", "Local State"), encoding="utf-8") as f:
+            return json.load(f).get("brave", {}).get("widevine_opted_in") is True
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 def polecenie(*co):

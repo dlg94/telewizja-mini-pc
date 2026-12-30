@@ -24,7 +24,7 @@ import skroty
 import subprocess
 import wylacznik
 import yt
-from dane_folder import DANE, DO_USUNIECIA, TU, zamien
+from dane_folder import DANE, DO_USUNIECIA, TU, widevine_wlaczone, zamien
 from urllib.parse import urljoin, urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -513,6 +513,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"tryb": TRYB["v"], "czeka": czeka})
             return
 
+        if sciezka == "/widevine":         # czy przelacznik w Brave jest wlaczony (samo pobranie strona sprawdza sama)
+            self._json({"wl": widevine_wlaczone()})
+            return
         if sciezka == "/telefon":
             self._json(pilot.stan())
             return

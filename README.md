@@ -82,7 +82,7 @@ W rogu ustawień są oferty Allegro z kodem QR. To **linki partnerskie**: kupuj�
 
 | Objaw | Co zrobić |
 |---|---|
-| „Kanał kodowany, a w Brave jest wyłączone Widevine” | zamknij program i otwórz z menu Start „Przygotowanie telewizji”, krok 2 |
+| „Wymaga Widevine, a w Brave jest ono wyłączone” | zamknij program i otwórz z menu Start „Przygotowanie telewizji”, krok 2 |
 | Telefon nie otwiera strony | otwórz „Przygotowanie telewizji”, krok 4, i sprawdź, czy telefon jest w tym samym Wi-Fi |
 | „Telewizja jest już uruchomiona” | wróć do okna przez Alt+Tab albo zamknij je i uruchom ponownie |
 | Inny problem | zajrzyj do `%LOCALAPPDATA%\Telewizja\dane\log.txt` |

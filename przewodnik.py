@@ -1,6 +1,6 @@
 # Przewodnik po pierwszym uruchomieniu: pokazuje, co juz jest, a czego brakuje, i pomaga to doinstalowac.
 import ctypes, glob, json, os, shutil, subprocess, sys, threading, tkinter as tk, webbrowser
-from dane_folder import DANE, EXE, polecenie
+from dane_folder import DANE, EXE, polecenie, widevine_wlaczone
 
 GOTOWE = os.path.join(DANE, "przewodnik.json")
 REGULA = "Telewizja - sterowanie z telefonu"
@@ -112,7 +112,7 @@ class Okno:
         self.info = tk.Label(d, text="Potem na ekranie pojawi się kod do WP Pilota: wpisz go na telefonie i zatwierdź.\nTo okno otworzysz znowu z menu Start: „Przygotowanie telewizji”.",
                              bg=TLO, fg=SZARY, font=("Segoe UI", 10), justify="left")
         self.info.pack(side="left")
-        self.zamkniete = False
+        self.zamkniete = self.pobiera = False
         threading.Thread(target=self.sprawdzaj, daemon=True).start()
         self.odswiez()
 
@@ -127,11 +127,14 @@ class Okno:
                     self.stany[k] = x.sprawdz()
                 except OSError:
                     self.stany[k] = False
+            self.pobiera = widevine_wlaczone()
             time.sleep(1.5)
 
     def odswiez(self):
         for k, s in list(self.stany.items()):
             self.kroki[k].pokaz(s)
+        if self.pobiera and not self.stany.get("widevine"):
+            self.kroki["widevine"].napisz("Włączone. Brave pobiera teraz Widevine, trwa to do kilku minut. Zostaw okno Brave otwarte albo od razu włącz\ntelewizję: pobieranie dokończy się w tle, a kanały kodowane ruszą same.")
         jest = self.stany.get("brave", False)
         self.start.config(state="normal" if jest else "disabled", bg=CZERW if jest else "#333")
         for b in self.kroki["widevine"].guziki:

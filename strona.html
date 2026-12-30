@@ -289,7 +289,7 @@ let tZacina;      // gdy lacze nie nadaza za stala jakoscia, ten kanal gra dalej
 function zacina(e){ clearTimeout(tZacina); if (e.buffering && jakosc() && wideo.currentTime>0 && !wideo.paused) tZacina=setTimeout(()=>{ player.configure({abr:{enabled:true}}); osd('Internet nie nadąża za '+jakosc()+'p, dobieram jakość sam',4000); }, 8000); }
 function koniecNagr(){ zapamietaj(); nagr=null; poNagr=false; celS=null; clearTimeout(tSkok); $('postep').classList.remove('on'); przyciski(); }
 async function graj(i){
-  clearTimeout(tZmiana); clearTimeout(tPonow); koniecNagr();
+  clearTimeout(tZmiana); clearTimeout(tPonow); koniecNagr(); wvCzeka=false;
   if (!wolno()){
     gra=i; localStorage.kanal=kanaly[i].id;
     if (tryb==='brak'){ osdKanal(i); return stan(); }   // tylko zapamietaj, wlaczy sie z telewizorem
@@ -311,10 +311,18 @@ async function graj(i){
     bledy=0; osdKanal(i);
   } catch(e){ if (nr===proba) blad(e.code||e.message||e); }
 }
-let bezWv=false;
+// Brave pobiera Widevine w tle juz po wlaczeniu telewizji i od razu udostepnia je stronie, wiec sprawdzamy do skutku.
+// Odtwarzacz pamieta jednak poprzednia odpowiedz: po pobraniu wczytujemy strone od nowa, a ostatni kanal rusza sam.
+let bezWv=false, wvJest=false, wvCzeka=false;
+const maWv=()=>navigator.requestMediaKeySystemAccess('com.widevine.alpha',[{initDataTypes:['cenc'],videoCapabilities:[{contentType:'video/mp4;codecs="avc1.42E01E"'}]}]).then(()=>true,()=>false);
+const wvBlad=k=>(bezWv||wvJest) && /^6\d\d\d$/.test(k);
+async function czekajWv(){ while (!await maWv()) await new Promise(r=>setTimeout(r,3000));
+  bezWv=false; wvJest=true; while (!wvCzeka || document.querySelector('.okno.on') || otwarty()) await new Promise(r=>setTimeout(r,1000)); location.reload(); }
+function opisWv(co, tn, ms){ fetch('/widevine').then(r=>r.json()).catch(()=>({})).then(w=>{ if (!tn()) return;
+  osd(co+(w.wl ? ' wymaga Widevine. Brave właśnie je pobiera, zwykle trwa to do kilku minut. '+(ms?'Spróbuj za chwilę':'Kanał włączy się sam') : ' wymaga Widevine, a w Brave jest ono wyłączone. Zamknij program (F9) i otwórz „Przygotowanie telewizji”, krok 2'), ms); }); }
 function blad(k){
   if (nagr) return bladNagr(k);
-  if (bezWv && /^6\d\d\d$/.test(k)){ bledy=5; osd(nazwa(gra)+': kanał kodowany, a w Brave jest wyłączone Widevine. Zamknij program (F9) i otwórz „Przygotowanie telewizji” z menu Start', 0); return; }
+  if (wvBlad(k)){ if (wvJest) return location.reload(); bledy=5; wvCzeka=true; const nr=proba; return opisWv(nazwa(gra), ()=>nr===proba && bezWv, 0); }
   if (++bledy>4){ osd(nazwa(gra)+': nie działa ('+k+')', 0); return; }
   osd(nazwa(gra)+': ponawiam... ('+k+')', 0);
   clearTimeout(tPonow); tPonow=setTimeout(()=>graj(gra), 3000*bledy);
@@ -464,7 +472,7 @@ async function grajNagr(q, odCzasu){
     n.gotowe=true; wideo.play().catch(()=>{}); osd(q.t,5000); osdEl.append(el('small', t>5 ? 'Od '+minSek(t)+'. Home: od początku' : '◀▶ przewijanie    spacja pauza    Esc lista')); postep(5000); stan();
   } catch(e){ if (nr===proba) bladNagr(e.code||e.message||e); } }
 function bladNagr(k){ const n=nagr; if (!n) return;
-  if (bezWv && /^6\d\d\d$/.test(k)){ pokazPowt(); return osd('Do nagrań potrzebne jest Widevine. Zamknij program (F9) i otwórz „Przygotowanie telewizji” z menu Start', 12000); }
+  if (wvBlad(k)){ if (wvJest){ sessionStorage.nagrPoWv=JSON.stringify(n.q); return location.reload(); } pokazPowt(); return opisWv('To nagranie', powtOn, 12000); }
   const r=n.gotowe && zakres(), t=r ? wideo.currentTime-r.start : null;
   if (++bledyN>2){ pokazPowt(); return osd('Nie udało się odtworzyć: '+n.q.t+' ('+k+')', 9000); }
   osd('Ponawiam... ('+k+')', 0); const b=bledyN; clearTimeout(tPonow); tPonow=setTimeout(()=>{ if (nagr===n){ grajNagr(n.q, t==null?undefined:t); bledyN=b; } }, 2500); }
@@ -611,8 +619,7 @@ polacz();
   osd('Ładuję kanały...', 0);
   if (!window.shaka || !window.muxjs){ pokazLogowanie({info:'Czekam na internet...'}); osdEl.classList.remove('on'); setInterval(()=>fetch('https://cdn.jsdelivr.net/npm/mux.js@6/package.json',{cache:'no-store'}).then(r=>{ if (r.ok) location.reload(); }).catch(()=>{}), 5000); return; }   // odtwarzacz wczytuje sie z sieci
   shaka.polyfill.installAll();
-  try { await navigator.requestMediaKeySystemAccess('com.widevine.alpha',[{initDataTypes:['cenc'],videoCapabilities:[{contentType:'video/mp4;codecs="avc1.42E01E"'}]}]); }
-  catch(e){ bezWv=true; }
+  if (!await maWv()){ bezWv=true; czekajWv(); }
   player=new shaka.Player(wideo);
   ustawOdtwarzacz();
   player.getNetworkingEngine().registerRequestFilter(filtr);
@@ -634,6 +641,8 @@ polacz();
   try { const w=await (await fetch('/tryb?start=1')).json(), n=kanaly.findIndex(c=>String(c.id)===w.kanal); tryb=w.tryb==='cda' ? 'gra' : w.tryb||'gra'; if (tryb!==w.tryb && w.tryb) fetch('/tryb?v=gra'); if (n>=0) i=n; } catch(e){}
   if (tryb==='yt'||tryb==='pliki') return location.replace('/'+tryb);
   gra=i<0?0:i;
+  let poWv=null; try { poWv=JSON.parse(sessionStorage.nagrPoWv||'null'); } catch(e){} delete sessionStorage.nagrPoWv;
+  if (poWv) return grajNagr(poWv);
   if (wolno()) graj(gra); else osd('Zatrzymano', tryb==='stop' ? 0 : 2000);
 })().catch(e => osd('Błąd startu: '+e, 0));
 </script>
