@@ -41,6 +41,8 @@ try { const p=JSON.parse(sessionStorage[PAM]||'{}'); nr=p.nr||0; w=p.w||0; q=p.q
 const pamietaj=()=>{ if (wsz.length) sessionStorage[PAM]=JSON.stringify({nr,w,q}); };
 function osd(t,ms=3000){ $('osd').textContent=t; $('osd').classList.toggle('on',!!t); clearTimeout(tO); if (t) tO=setTimeout(()=>$('osd').classList.remove('on'),ms); }
 const CALY=matchMedia('(display-mode: fullscreen)'); CALY.addEventListener('change',()=>uklad());
+function miniatura(m,id){ m.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';      // najpierw mala, potem 1280x720 (stare filmy jej nie maja)
+  m.onload=()=>{ m.onload=null; const d=new Image(); d.onload=()=>{ if (d.naturalWidth>=1000) m.src=d.src; }; d.src='https://i.ytimg.com/vi_webp/'+id+'/hq720.webp'; }; }
 function uklad(){ const x=(obr.szer+obr.nak)/100, y=(obr.wys+obr.nak)/100, sw=innerWidth, sh=innerHeight;
   const k=Math.min((1-2*x)*sw/1920,(1-2*y)*sh/1080), n=$('nak').style;      // zoom, nie scale: litery zostaja ostre
   n.zoom=k; n.left=Math.round((sw-1920*k)/2)/k+'px'; n.top=Math.round((sh-1080*k)/2)/k+'px'; }
@@ -52,7 +54,7 @@ const czas=s=>Math.floor(s/3600)+' h '+String(Math.floor(s/60)%60).padStart(2,'0
 function rysuj(){
   filtr(); $('szuk').textContent=q?'Szukasz: '+q+'▏   ('+l.length+')':(YT?'Całe filmy na YouTube':'Darmowe filmy w CDA')+(wsz.length?' ('+wsz.length+')':'')+'. Zacznij pisać tytuł, żeby szukać'; $('szuk').classList.toggle('on',!!q);
   $('zak').replaceChildren(...z.map((n,i)=>{ const d=el('div',!q&&i===nr?'akt':'',n); d.onclick=()=>{ q=''; zakladka(i); }; return d; }));
-  $('siatka').replaceChildren(...l.map((f,i)=>{ const d=el('div','f'), m=el('img'); m.loading='lazy'; m.src=f.o; d.append(m,el('p','',f.t)); if (YT) d.append(el('small','',czas(f.s)+'  ·  '+f.k)); d.onclick=()=>otworz(i); return d; }));
+  $('siatka').replaceChildren(...l.map((f,i)=>{ const d=el('div','f'), m=el('img'); m.loading='lazy'; if (YT) miniatura(m,f.id); else m.src=f.o; d.append(m,el('p','',f.t)); if (YT) d.append(el('small','',czas(f.s)+'  ·  '+f.k)); d.onclick=()=>otworz(i); return d; }));
   if (!l.length) $('siatka').replaceChildren(el('p','',wsz.length?'Nie ma takiego filmu na liście. Esc czyści szukanie'+(YT?'.':', F6 otwiera całe CDA.'):YT?(blad&&!trwa?'YouTube nie odpowiada. Spróbuję ponownie za chwilę.':'Pobieram listę filmów. Za pierwszym razem trwa to około minuty.'):blad&&!trwa?'CDA nie odpowiada. Spróbuję ponownie za chwilę. F6 otwiera całe CDA.':'Pobieram listę darmowych filmów. Za pierwszym razem trwa to około minuty.'));
   zaznacz(); }
 function zaznacz(){ pamietaj(); [...$('siatka').children].forEach((d,i)=>d.classList.toggle('fok',!naZak&&i===w)); $('siatka').style.transform=`translateY(${-Math.max(0,Math.floor(w/KOL)-1)*396}px)`;
@@ -98,7 +100,7 @@ polacz(); setInterval(()=>{ if (zd.readyState===2||Date.now()-slychac>12000) pol
 addEventListener('pageshow',e=>{ if (e.persisted) location.reload(); });
 const RODZ={polskie:'Polskie',lektor:'Z lektorem',napisy:'Z napisami'};
 async function wczytaj(){ let d; try { d=await (await fetch(YT?'/filmy/lista':'/cda/lista')).json(); trwa=d.trwa; blad=d.blad;
-    if (!wsz.length||d.filmy.length!==wsz.length){ wsz=d.filmy.map(f=>({...f,...(YT?{o:'https://i.ytimg.com/vi/'+f.id+'/mqdefault.jpg',g:[RODZ[f.r]]}:{}),p:prosto(f.t)})); const ile={}; for (const f of wsz) for (const g of f.g) ile[g]=(ile[g]||0)+1;
+    if (!wsz.length||d.filmy.length!==wsz.length){ wsz=d.filmy.map(f=>({...f,...(YT?{g:[RODZ[f.r]]}:{}),p:prosto(f.t)})); const ile={}; for (const f of wsz) for (const g of f.g) ile[g]=(ile[g]||0)+1;
       z=YT?['Wszystkie','Polskie','Z lektorem','Z napisami']:['Wszystkie',...Object.keys(ile).sort((a,b)=>ile[b]-ile[a]).slice(0,10)]; if (!z[nr]) nr=0; rysuj(); } } catch(e){ trwa=false; blad=true; rysuj(); }
   clearTimeout(tW); tW=setTimeout(wczytaj, wsz.length&&!trwa?600000:4000); }
 rysuj(); wczytaj();

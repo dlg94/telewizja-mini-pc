@@ -7,3 +7,12 @@ const klawisz = k => { for (const typ of ['keydown','keyup']){
   Object.defineProperty(e,'keyCode',{get:()=>KODY[k]}); Object.defineProperty(e,'which',{get:()=>KODY[k]}); (document.activeElement||document.body).dispatchEvent(e); } };
 document.addEventListener('tv-wstecz', () => klawisz('Escape'));
 document.addEventListener('tv-klawisz', e => { if (KODY[e.detail]) klawisz(e.detail); });
+// Miniatury: YouTube przysyla 320x180 i rozciaga je na kafle szerokie nawet na 720 punktow. Podmieniamy na 1280x720;
+// gdy film takiej nie ma, serwer oddaje szary obrazek 120x90 i zostaje ta od YouTube.
+const DUZE=new Map(), DO_ZM=/url\("?(https:\/\/i\.ytimg\.com\/)vi(?:_webp)?\/([\w-]{11})\/(?:hq|mq|sd)default(_[\w-]+)?\.(?:jpg|webp)(?:\?[^")]*)?"?\)/;
+function duza(u){ if (!DUZE.has(u)){ if (DUZE.size>600) DUZE.clear(); DUZE.set(u, new Promise(ok=>{ const i=new Image(); i.onload=()=>ok(i.naturalWidth>=1000); i.onerror=()=>ok(false); i.src=u; })); } return DUZE.get(u); }
+function wyostrz(e){ const b=e.style && e.style.backgroundImage, m=b && b.match(DO_ZM); if (!m) return;
+  const p=m[1]+'vi_webp/'+m[2]+'/hq720', wstaw=u=>duza(u).then(ok=>{ if (ok && e.style.backgroundImage===b) e.style.backgroundImage='url("'+u+'")'; return ok; });
+  wstaw(p+(m[3]||'')+'.webp').then(ok=>{ if (!ok && m[3]) wstaw(p+'.webp'); }); }      // _custom_: jedna z kilku miniatur autora, duza bywa tylko glowna
+new MutationObserver(zm=>{ for (const z of zm) if (z.type==='attributes') wyostrz(z.target); else for (const n of z.addedNodes) if (n.nodeType===1){ wyostrz(n); n.querySelectorAll('[style*="ytimg"]').forEach(wyostrz); } })
+  .observe(document, {subtree:true, childList:true, attributes:true, attributeFilter:['style']});

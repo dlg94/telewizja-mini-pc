@@ -56,6 +56,8 @@ let z=[], nr=+(localStorage.ytZak||0), w=0, naZak=false, gra=null, yt=null, tO, 
 let zew=null;      // film z ekranu /filmy: gra tylko on, a koniec wraca na tamten ekran
 if (location.search==='?film') try { zew=JSON.parse(sessionStorage.film); } catch(e){}
 const lista=()=>zew?[zew]:z[nr]?z[nr].filmy:[];
+function miniatura(m,id){ m.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';      // najpierw mala, potem 1280x720 (stare filmy jej nie maja)
+  m.onload=()=>{ m.onload=null; const d=new Image(); d.onload=()=>{ if (d.naturalWidth>=1000) m.src=d.src; }; d.src='https://i.ytimg.com/vi_webp/'+id+'/hq720.webp'; }; }
 function osd(t,ms=3000){ $('osd').textContent=t; $('osd').classList.toggle('on',!!t); clearTimeout(tO); if (t) tO=setTimeout(()=>$('osd').classList.remove('on'),ms); }
 const CALY=matchMedia('(display-mode: fullscreen)'); CALY.addEventListener('change',()=>uklad());
 function uklad(){ const x=(obr.szer+obr.nak)/100, y=(obr.wys+obr.nak)/100, sw=innerWidth, sh=innerHeight, a=obr.szer/100, b=obr.wys/100;
@@ -72,7 +74,7 @@ function kiedy(d){ const g=(Date.now()-new Date(d))/36e5; return g<1?'przed chwi
 function el(t,c,x){ const e=document.createElement(t); if (c) e.className=c; if (x) e.textContent=x; return e; }
 function rysuj(){
   $('zak').replaceChildren(...z.map((p,i)=>{ const d=el('div',(i===nr?'akt ':'')+(naZak&&i===nr?'fok':''),p.nazwa); d.onclick=()=>zakladka(i); return d; }));
-  $('siatka').replaceChildren(...lista().map((f,i)=>{ const d=el('div','f'), m=el('img'); m.loading='lazy'; m.src='https://i.ytimg.com/vi/'+f.id+'/mqdefault.jpg';
+  $('siatka').replaceChildren(...lista().map((f,i)=>{ const d=el('div','f'), m=el('img'); m.loading='lazy'; miniatura(m,f.id);
     d.append(m,el('p','',f.t),el('small','',f.k+'  ·  '+(f.zywo?'🔴 NA ŻYWO':kiedy(f.d)))); d.onclick=()=>{w=i;graj(i);}; return d; }));
   if (z[nr] && z[nr].adres) $('siatka').replaceChildren(el('p','','Całe filmy: polskie, z lektorem i z napisami, z wyszukiwaniem po tytule.'), Object.assign(el('button','','Otwórz filmy (Enter)'),{tabIndex:-1,onclick:doFilmy}));
   else if (z[nr] && z[nr].caly) $('siatka').replaceChildren(el('p','','Wyszukiwanie, inne kanały i Twoje konto. F3 wraca do zakładek.'), Object.assign(el('button','','Otwórz cały YouTube (Enter)'),{tabIndex:-1,onclick:()=>{location=YT_TV;}}));
