@@ -20,9 +20,11 @@ import okno
 import pilot
 import pliki
 import powtorki
+import skroty
+import subprocess
 import wylacznik
 import yt
-from dane_folder import DANE, TU, zamien
+from dane_folder import DANE, DO_USUNIECIA, TU, zamien
 from urllib.parse import urljoin, urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -92,10 +94,32 @@ def zalogowany():
 
 # None - wszystko gra; {"info": ...} - czekamy na internet; {"kod":, "url":} - trzeba sie zalogowac
 LOGOWANIE = {"v": None}
+PLIK_KONTA = os.path.join(DANE, "bez-wp.json")      # true: uzytkownik pominal logowanie, sa tylko kanaly z internetu
+KOD = {"v": None}                # kod, ktory wlasnie czeka na zatwierdzenie
+try:
+    with open(PLIK_KONTA) as _f:
+        POMIN = {"v": json.load(_f) is True}
+except (OSError, ValueError):
+    POMIN = {"v": False}
+EPG_ID = []                      # numery kanalow WP dla programu TV
 SPRAWDZ = threading.Event()      # kanal nie ruszyl: sprawdz sesje od razu
 
 
+def konto(pomin):
+    """pominiecie logowania albo powrot do niego (Ustawienia)"""
+    global CHANS
+    if pomin and KOD["v"]:            # sesja wygasla: kanaly WP i tak by nie ruszyly
+        CHANS = []
+        EPG_ID.clear()
+    POMIN["v"] = pomin
+    zapisz_json(PLIK_KONTA, pomin)
+    pokaz_logowanie(None if pomin else KOD["v"] or {"info": "Łączę z WP Pilotem..."})
+    SPRAWDZ.set()
+
+
 def pokaz_logowanie(v):
+    if POMIN["v"]:
+        v = None
     if v != LOGOWANIE["v"]:
         LOGOWANIE["v"] = v
         rozeslij({"c": "logowanie", "v": v})
@@ -107,9 +131,12 @@ def login():
     code, url = r["data"]["code"], r["data"]["url"]
     url = re.sub(r"^https?://", "", url)
     print("Trzeba sie zalogowac: https://%s (kod na ekranie TV i tabletu)" % url, flush=True)
-    pokaz_logowanie({"kod": str(code), "url": url})
+    KOD["v"] = {"kod": str(code), "url": url}
+    pokaz_logowanie(KOD["v"])
     for _ in range(120):
         time.sleep(5)
+        if POMIN["v"]:
+            break
         try:
             d = s.post(API + "v1/user_auth/verify_code", headers=HEA_LOGIN, json={"code": code}, timeout=10).json()
         except Exception:
@@ -117,16 +144,26 @@ def login():
         if d.get("data"):
             zapisz_cookies()
             print("Zalogowano.", flush=True)
+            KOD["v"] = None
             return True
+    KOD["v"] = None
     return False                          # kod wygasl, petla poprosi o nowy
 
 
 def pilnuj_sesji():
     global CHANS
     wczytaj_cookies()
-    epg_dziala, nie = False, 0
+    nie = 0
+    if POMIN["v"]:
+        epg.start(EPG_ID, darmowe())
+    epg_dziala = POMIN["v"]
     while True:
         SPRAWDZ.clear()
+        if POMIN["v"] and not s.cookies:
+            if not epg_dziala:
+                epg.start(EPG_ID, darmowe()); epg_dziala = True
+            SPRAWDZ.wait(600)
+            continue
         try:
             stan = zalogowany()
             if stan is False:
@@ -141,8 +178,12 @@ def pilnuj_sesji():
                 print("Kanalow:", len(CHANS), flush=True)
             if stan and CHANS:
                 pokaz_logowanie(None)
+                if not EPG_ID:
+                    EPG_ID[:] = [c["id"] for c in CHANS]
+                    if epg_dziala:
+                        epg.od_nowa()
                 if not epg_dziala:
-                    epg.start([c["id"] for c in CHANS], darmowe()); epg_dziala = True
+                    epg.start(EPG_ID, darmowe()); epg_dziala = True
             elif not CHANS:
                 pokaz_logowanie({"info": "Łączę z WP Pilotem... Sprawdź internet, jeśli to długo trwa."})
                 time.sleep(5); continue
@@ -543,7 +584,7 @@ class Handler(BaseHTTPRequestHandler):
         if sciezka == "/channels":
             ch = [{"id": c["id"], "name": c["name"],
                    "ulub": any("fav" in k and bool(v) for k, v in c.items())} for c in CHANS]
-            if ch:                        # pusta lista = czekamy na WP (logowanie)
+            if ch or POMIN["v"]:          # pusta lista = czekamy na WP (logowanie)
                 ch += [{"id": k["id"], "name": k["name"], "ulub": False} for k in darmowe()]
             self._json(ch)
             return
@@ -701,7 +742,7 @@ class Handler(BaseHTTPRequestHandler):
             pliki.post(self, self.path[7:], tresc)
             return
         # naglowek X-TV: obca strona w przegladarce nie moze go wyslac, wiec nie zmieni ulubionych ani nie zamknie programu
-        if self.headers.get("X-TV") == "1" and self.path in ("/ulubione", "/zamknij", "/minimalizuj", "/okno", "/telefon", "/yt/ustawienia", "/yt/sprawdz"):
+        if self.headers.get("X-TV") == "1" and self.path in ("/ulubione", "/konto", "/zamknij", "/usun-dane", "/skroty", "/minimalizuj", "/okno", "/telefon", "/yt/ustawienia", "/yt/sprawdz"):
             tresc = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 200000))
             if self.path == "/telefon":        # wlacznik sterowania z telefonu
                 try:
@@ -720,6 +761,10 @@ class Handler(BaseHTTPRequestHandler):
                     print("Zakladki YouTube:", repr(e)[:150], flush=True)
                     self._json({"ok": False, "siec": isinstance(e, OSError) and getattr(e, "code", 0) != 404})
                 return
+            if self.path == "/konto":
+                konto(tresc == b"true")
+                self._json({"ok": True})
+                return
             if self.path == "/minimalizuj":
                 self._json({"ok": okno.minimalizuj(BRAVE["pid"])})
                 return
@@ -727,6 +772,25 @@ class Handler(BaseHTTPRequestHandler):
                 if tresc in (b'"okno"', b'"caly"'):
                     zapisz_json(PLIK_OKNA, json.loads(tresc))
                 self._json({"ok": True})
+                return
+            if self.path == "/skroty":         # {} = sam stan; {"co": "pulpit", "menu" albo "autostart", "wl": true/false}
+                try:
+                    d = json.loads(tresc)
+                    if self.headers.get("X-Telefon") or d.get("co") not in (None, "pulpit", "menu", "autostart"):
+                        raise ValueError
+                    self._json(skroty.skroty(d.get("co"), d.get("wl") is True))
+                except (ValueError, AttributeError, OSError, subprocess.SubprocessError) as e:
+                    print("Skroty:", repr(e)[:300], flush=True)
+                    self.send_error(500)
+                return
+            if self.path == "/usun-dane":      # tylko z ekranu telewizora, nie z telefonu
+                if self.headers.get("X-Telefon") or tresc != b'"usun"':
+                    self.send_error(403)
+                    return
+                with open(DO_USUNIECIA, "w"):
+                    pass
+                pliki.rozlacz()
+                self._json({"ok": True}); ZAMKNIJ.set()
                 return
             if self.path == "/zamknij":
                 self._json({"ok": True}); ZAMKNIJ.set()

@@ -3,7 +3,7 @@
 #   start.py okno       w oknie
 #   start.py widevine   ustawienia Brave, w ktorych wlacza sie Widevine (potrzebne raz, do kanalow kodowanych)
 import glob, hashlib, json, os, shutil, subprocess, sys, time
-from dane_folder import DANE, TU
+from dane_folder import DANE, DO_USUNIECIA, TU, polecenie
 from przewodnik import brave
 
 if sys.stdout is None or os.name == "nt":        # bez okna konsoli komunikaty ida do pliku
@@ -59,6 +59,11 @@ def main():
     arg += ["about:blank"] if co == "widevine" else ["--app=" + adres] + ([] if co == "okno" or w_oknie() else ["--start-fullscreen"])
     if co != "widevine" and not os.path.exists(serwer.PLIK_OKNA):      # za pierwszym razem; potem Brave sam pamieta rozmiar okna
         arg += ["--window-size=1280,760", "--window-position=120,80"]
+    stan = os.path.join(DANE, "brave", "Local State")
+    if not os.path.exists(stan):                  # nowy profil: bez statystyk dla Brave i bez paska z pytaniem o nie na telewizorze
+        os.makedirs(os.path.dirname(stan), exist_ok=True)
+        with open(stan, "w") as f:
+            json.dump({"brave": {"p3a": {"enabled": False, "notice_acknowledged": True}, "stats": {"reporting_enabled": False}}}, f)
     p = subprocess.Popen(arg + os.environ.get("BRAVE_DODATKOWE", "").split())
     serwer.BRAVE["pid"] = p.pid
     while p.poll() is None and not serwer.ZAMKNIJ.wait(1):
@@ -74,6 +79,8 @@ def main():
             p.terminate()
     if co != "widevine":
         serwer.koniec()
+        if os.path.exists(DO_USUNIECIA):          # "Usun dane": nowy start wyczysci folder i pokaze przewodnik
+            subprocess.Popen(polecenie(), close_fds=True)
 
 
 if __name__ == "__main__":

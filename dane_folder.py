@@ -1,10 +1,35 @@
 # Wszystko, co program zapisuje (logowanie, ulubione, ustawienia, profil Brave), lezy w folderze DANE:
 # w wersji exe %LOCALAPPDATA%\\Telewizja\\dane, przy uruchamianiu ze zrodel podfolder "dane".
-import os, sys, time
+import os, shutil, sys, time
 TU = os.path.dirname(os.path.abspath(__file__))
 EXE = bool(getattr(sys, "frozen", False))
 DANE = os.environ.get("TV_DANE") or (os.path.join(os.environ["LOCALAPPDATA"], "Telewizja", "dane") if EXE else os.path.join(TU, "dane"))
 os.makedirs(DANE, exist_ok=True)
+
+DO_USUNIECIA = os.path.join(DANE, "usun-dane")      # znacznik z Ustawien: przy najblizszym starcie wyczysc folder DANE
+
+
+def wyczysc():
+    """Usuwa wszystko z DANE, znacznik na koncu. Zwraca to, czego nie dalo sie usunac (Brave jeszcze dziala)."""
+    for proba in range(60):               # poprzedni program i Brave moga sie jeszcze zamykac
+        zostalo = []
+        for n in os.listdir(DANE):
+            p = os.path.join(DANE, n)
+            if p == DO_USUNIECIA:
+                continue
+            try:
+                if os.path.isdir(p) and not os.path.islink(p) and not os.path.isjunction(p):
+                    shutil.rmtree(p)
+                else:
+                    os.remove(p)
+            except OSError:
+                if os.path.lexists(p):
+                    zostalo.append(n)
+        if not zostalo:
+            os.remove(DO_USUNIECIA)
+            return []
+        time.sleep(0.5)
+    return zostalo
 
 
 def polecenie(*co):

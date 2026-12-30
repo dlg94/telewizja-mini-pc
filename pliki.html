@@ -9,7 +9,7 @@ jestem(); if (document.hidden) KARTY.postMessage('kto'); document.addEventListen
 <style>
   *{box-sizing:border-box} html,body{margin:0;height:100%;background:#0b0d12;color:#fff;overflow:hidden;font-family:Arial,sans-serif}
   body.cicho{cursor:none}
-  #nak{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+  #nak{position:fixed;left:0;top:0;width:1920px;height:1080px;contain:layout;background:#0b0d12}      /* pelne tlo: bez niego Brave rysuje litery bez ClearType */
   #gora{display:flex;align-items:center;gap:20px;padding:10px 20px 0;height:86px}
   #tyt{flex:1;font-size:34px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   button{font:bold 26px Arial,sans-serif;color:#fff;background:#2b303a;border:0;border-radius:10px;padding:16px 22px;cursor:pointer;white-space:nowrap} button:hover{background:#b0202a}
@@ -55,8 +55,8 @@ const czas=t=>{ t=Math.floor(t); const g=Math.floor(t/3600), m=Math.floor(t/60)%
 const rozm=b=>b<1e6?Math.max(1,Math.round(b/1e3))+' KB':b<1e9?Math.round(b/1e6)+' MB':(b/1e9).toFixed(1).replace('.',',')+' GB', klucz=()=>[zr,...sc].join('/');
 function osd(t,ms=3000){ $('osd').textContent=t; $('osd').classList.toggle('on',!!t); clearTimeout(tO); if (t) tO=setTimeout(()=>$('osd').classList.remove('on'),ms); }
 const CALY=matchMedia('(display-mode: fullscreen)'); CALY.addEventListener('change',()=>uklad());
-function uklad(){ const x=(obr.szer+obr.nak)/100, y=(obr.wys+obr.nak)/100, sw=innerWidth, sh=innerHeight; let kx=(1-2*x)*sw/1920, ky=(1-2*y)*sh/1080; if (!CALY.matches) kx=ky=Math.min(kx,ky);
-  $('nak').style.transform=`translate(${(sw-1920*kx)/2}px,${(sh-1080*ky)/2}px) scale(${kx},${ky})`; for (const e of [$('foto'),document.querySelector('video')]) Object.assign(e.style,{left:obr.szer+'vw',top:obr.wys+'vh',width:100-2*obr.szer+'vw',height:100-2*obr.wys+'vh'}); }
+function uklad(){ const x=(obr.szer+obr.nak)/100, y=(obr.wys+obr.nak)/100, sw=innerWidth, sh=innerHeight; const k=Math.min((1-2*x)*sw/1920,(1-2*y)*sh/1080), n=$('nak').style;      // zoom, nie scale: litery zostaja ostre
+  n.zoom=k; n.left=Math.round((sw-1920*k)/2)/k+'px'; n.top=Math.round((sh-1080*k)/2)/k+'px'; for (const e of [$('foto'),document.querySelector('video')]) Object.assign(e.style,{left:obr.szer+'vw',top:obr.wys+'vh',width:100-2*obr.szer+'vw',height:100-2*obr.wys+'vh'}); }
 addEventListener('resize',uklad); uklad(); fetch('/obraz').then(r=>r.json()).then(o=>{obr=o;uklad();}).catch(()=>{});
 const ikona=k=>{ const x=document.createElementNS('http://www.w3.org/2000/svg','svg'); x.setAttribute('viewBox','0 0 24 24'); x.innerHTML=IK[k]; return x; };
 // ---- lista ----

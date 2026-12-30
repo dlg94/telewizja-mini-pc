@@ -151,6 +151,13 @@ def polacz(x, haslo):
             return BLEDY.get(e.winerror, "Nie udało się otworzyć folderu (błąd %s)" % e.winerror)
 
 
+def rozlacz():
+    """przed usunieciem danych: konczy polaczenia, ktore program otworzyl na zapisany login"""
+    for x in wczytaj(SIEC, []):
+        if x.get("user"):
+            ctypes.windll.mpr.WNetCancelConnection2W("\\\\%s\\%s" % (x["host"], x["folder"].split("\\")[0]), 0, False)
+
+
 def siec_dodaj(d):
     cz = [c for c in re.sub(r"^smb:", "", str(d.get("adres", "")).strip(), flags=re.I).replace("/", "\\").split("\\") if c]
     if len(cz) < 2 or not re.fullmatch(r"[\w.-]+", cz[0]) or any(c in (".", "..") or re.search(r'[\x00-\x1f<>:"|?*]', c) for c in cz):

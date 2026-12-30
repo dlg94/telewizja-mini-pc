@@ -89,6 +89,15 @@ def odswiez(ids, darmowe=()):
     zamien(PLIK + ".tmp", PLIK)
 
 
+OBUDZ = threading.Event()
+
+
+def od_nowa():
+    """doszly kanaly WP: pobierz program od razu"""
+    DANE["czas"] = 0
+    OBUDZ.set()
+
+
 def start(ids, darmowe=()):
     try:
         with open(PLIK, encoding="utf-8") as f:
@@ -110,7 +119,8 @@ def start(ids, darmowe=()):
                 except Exception as e:
                     print("Program TV - blad:", repr(e)[:200], flush=True)
                     czekaj = 600
-            time.sleep(min(max(czekaj, 1), 600))
+            OBUDZ.wait(min(max(czekaj, 1), 600))
+            OBUDZ.clear()
     threading.Thread(target=petla, daemon=True).start()
 
 

@@ -32,7 +32,7 @@ Program nie ma płatnego podpisu, więc Windows może ostrzec przed nieznanym wy
 
 <details><summary>Bez instalatora, ze źródeł</summary>
 
-Zainstaluj Python 3 (`winget install Python.Python.3.12`), pobierz projekt, uruchom `1-Instaluj.bat`, a potem `2-Przygotowanie.bat`. Autostart włącza `Autostart-wlacz.bat`. Dane są wtedy w podfolderze `dane`.
+Zainstaluj Python 3 (`winget install Python.Python.3.12`), pobierz projekt, uruchom `1-Instaluj.bat`, a potem `2-Przygotowanie.bat`. Autostart włącza `Autostart-wlacz.bat` albo F9, „Włączaj razem z Windows”. Dane są wtedy w podfolderze `dane`.
 </details>
 
 ## Klawisze
@@ -69,7 +69,7 @@ Połączenie z telefonem nie jest szyfrowane, dlatego używaj go tylko we własn
 
 ## Prywatność
 
-- Logowanie, profil przeglądarki i ustawienia są tylko na Twoim komputerze, w folderze `%LOCALAPPDATA%\Telewizja\dane`. **Nie wysyłaj go nikomu.**
+- Logowanie, profil przeglądarki i ustawienia są tylko na Twoim komputerze, w folderze `%LOCALAPPDATA%\Telewizja\dane`. **Nie wysyłaj go nikomu.** Wszystko naraz usuwa F9, „Usuń dane”; Twoich filmów, muzyki i zdjęć to nie rusza.
 - Hasła do folderów sieciowych są zaszyfrowane kluczem Twojego konta Windows.
 - Program łączy się z WP Pilotem, YouTube, CDA, TVP i innymi stacjami z listy oraz z cdn.jsdelivr.net, skąd pobiera odtwarzacz.
 - Po otwarciu ustawień wczytuje karuzelę ofert z api-allegro.d4g.pl.

@@ -4,7 +4,7 @@
 <style>
   *{box-sizing:border-box} html,body{margin:0;height:100%;background:#0b0d12;color:#fff;overflow:hidden;font-family:Arial,sans-serif}
   body.cicho{cursor:none}
-  #nak{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+  #nak{position:fixed;left:0;top:0;width:1920px;height:1080px;contain:layout;background:#0b0d12}      /* pelne tlo: bez niego Brave rysuje litery bez ClearType */
   #gora{display:flex;align-items:center;gap:20px;padding:10px 20px 0;height:76px}
   #szuk{flex:1;font-size:30px;padding:14px 22px;border-radius:10px;background:#1c1f26;color:#9aa;white-space:nowrap;overflow:hidden} #szuk.on{color:#fff;outline:3px solid #ffd54a}
   button{font:bold 26px Arial,sans-serif;color:#fff;background:#2b303a;border:0;border-radius:10px;padding:16px 22px;cursor:pointer;white-space:nowrap} button:hover{background:#b0202a}
@@ -42,8 +42,8 @@ const pamietaj=()=>{ if (wsz.length) sessionStorage[PAM]=JSON.stringify({nr,w,q}
 function osd(t,ms=3000){ $('osd').textContent=t; $('osd').classList.toggle('on',!!t); clearTimeout(tO); if (t) tO=setTimeout(()=>$('osd').classList.remove('on'),ms); }
 const CALY=matchMedia('(display-mode: fullscreen)'); CALY.addEventListener('change',()=>uklad());
 function uklad(){ const x=(obr.szer+obr.nak)/100, y=(obr.wys+obr.nak)/100, sw=innerWidth, sh=innerHeight;
-  let kx=(1-2*x)*sw/1920, ky=(1-2*y)*sh/1080; if (!CALY.matches) kx=ky=Math.min(kx,ky);      // w oknie bez rozciagania
-  $('nak').style.transform=`translate(${(sw-1920*kx)/2}px,${(sh-1080*ky)/2}px) scale(${kx},${ky})`; }
+  const k=Math.min((1-2*x)*sw/1920,(1-2*y)*sh/1080), n=$('nak').style;      // zoom, nie scale: litery zostaja ostre
+  n.zoom=k; n.left=Math.round((sw-1920*k)/2)/k+'px'; n.top=Math.round((sh-1080*k)/2)/k+'px'; }
 addEventListener('resize',uklad); uklad(); fetch('/obraz').then(r=>r.json()).then(o=>{obr=o;uklad();}).catch(()=>{});
 function el(t,c,x){ const e=document.createElement(t); if (c) e.className=c; if (x) e.textContent=x; return e; }
 const prosto=t=>t.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
