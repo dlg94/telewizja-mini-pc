@@ -93,6 +93,7 @@ W rogu ustawień są oferty Allegro z kodem QR. To **linki partnerskie**: kupuj�
 | „Wymaga Widevine, a w Brave jest ono wyłączone” | zamknij program i otwórz „Przygotowanie telewizji”, krok 2 |
 | Telefon nie otwiera strony | otwórz „Przygotowanie telewizji”, krok 4, i sprawdź, czy telefon jest w tym samym Wi-Fi |
 | „Telewizja jest już uruchomiona” | wróć do okna przez Alt+Tab albo zamknij je i uruchom ponownie |
+| „bitmap … not defined” albo „Plik Telewizja.exe zniknął” | plik zabrał prawdopodobnie antywirus: sprawdź jego historię albo historię ochrony w Zabezpieczeniach Windows |
 | Inny problem | zajrzyj do `%LOCALAPPDATA%\Telewizja\dane\log.txt` |
 
 Dla Linuksa jest `uruchom-linux.sh`, ale **nie był testowany**.

@@ -1,12 +1,17 @@
 # Dziennik zmian
 
-**Aktualna wersja: 0.0.8** (2026-12-31, testowa)
+**Aktualna wersja: 0.0.9** (2026-12-31, testowa)
 
 - Strona programu: https://d4g.pl/filmy/smart-tv-z-laptopa/
 - Kod: https://github.com/dlg94/telewizja-mini-pc
 - Pobieranie: https://pliki.d4g.pl/udost/minipc/Telewizja-test.zip
 
 Numer wersji jest w pliku `wersja.txt`. Z niego bierze go instalator i program, który sprawdza ten plik na GitHubie i informuje o nowszej wersji.
+
+## 0.0.9 (2026-12-31)
+- Poprawka: na niektórych komputerach program kończył się przy pierwszym uruchomieniu błędem „bitmap … not defined”, zanim pokazał przewodnik.
+- Gdy antywirus zabierze plik Telewizja.exe, program mówi o tym zamiast kończyć się błędem.
+- [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commits/main/przewodnik.py)
 
 ## 0.0.8 (2026-12-31)
 - Numer wersji w Ustawieniach (F9), na końcu listy.

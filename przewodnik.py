@@ -1,6 +1,7 @@
 # Przewodnik po pierwszym uruchomieniu: pokazuje, co juz jest, a czego brakuje, i pomaga to doinstalowac.
 import ctypes, glob, json, os, shutil, subprocess, sys, threading, tkinter as tk, webbrowser
-from dane_folder import DANE, EXE, polecenie, widevine_wlaczone
+from tkinter import messagebox
+from dane_folder import DANE, EXE, TU, polecenie, widevine_wlaczone
 
 GOTOWE = os.path.join(DANE, "przewodnik.json")
 REGULA = "Telewizja - sterowanie z telefonu"
@@ -53,6 +54,19 @@ def otworz_zapore():
     r = 'netsh advfirewall firewall %s rule name="' + REGULA + '"'
     ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", '/c "' + r % "delete" + " & " + r % "add"
                                         + ' dir=in action=allow protocol=TCP localport=8920 profile=private remoteip=localsubnet"', None, 0)
+
+
+ZNIKNAL = ("Plik Telewizja.exe zniknął zaraz po uruchomieniu. Zwykle zabiera go antywirus, bo program nie ma płatnego podpisu.\n\n"
+           "Zajrzyj do historii ochrony w Zabezpieczeniach Windows albo do swojego antywirusa i zobacz, co zgłosił. "
+           "Jeśli plik został przeniesiony, uruchom go z nowego miejsca.")
+
+
+def jest_program():
+    """False, gdy exe zniknelo z dysku w trakcie dzialania; wtedy mowi, co sie stalo"""
+    if not EXE or os.path.exists(sys.executable):
+        return True
+    messagebox.showwarning("Telewizja", ZNIKNAL)
+    return False
 
 
 class Krok:
@@ -155,6 +169,8 @@ class Okno:
         self.instaluj("vlc", "VideoLAN.VLC", "https://www.videolan.org/vlc/")
 
     def widevine(self):
+        if not jest_program():
+            return
         subprocess.Popen(polecenie("widevine"))
         self.kroki["widevine"].napisz("Otwieram ustawienia Brave. Przesuń przełącznik „Widevine”, a jeśli Brave zapyta, zgódź się na instalację.\nPoczekaj, aż tu pojawi się zielony znak (do minuty), potem zamknij okno Brave.")
 
@@ -162,6 +178,8 @@ class Okno:
         otworz_zapore()
 
     def wlacz(self):
+        if not jest_program():
+            return
         with open(GOTOWE, "w") as f:
             json.dump(True, f)
         subprocess.Popen(polecenie())
@@ -176,12 +194,16 @@ def main():
         except (AttributeError, OSError):
             pass
     r = tk.Tk()
-    if EXE:
-        r.iconbitmap(sys.executable)
+    if os.name == "nt":
+        try:
+            r.iconbitmap(os.path.join(TU, "instalator", "ikona.ico"))
+        except tk.TclError:           # sama ozdoba: bez niej okno ma dzialac tak samo
+            pass
     Okno(r)
     r.update_idletasks()
     w, h = r.winfo_reqwidth(), r.winfo_reqheight()
     r.geometry("+%d+%d" % (max(0, (r.winfo_screenwidth() - w) // 2), max(0, (r.winfo_screenheight() - h) // 3)))
     r.lift()
     r.focus_force()
+    r.after(1500, jest_program)
     r.mainloop()
