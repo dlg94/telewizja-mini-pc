@@ -38,7 +38,7 @@ Okno **Przygotowanie telewizji** otworzysz ponownie z menu Start (po instalatorz
 
 <details><summary>Ze źródeł</summary>
 
-Zainstaluj Python 3 (`winget install Python.Python.3.12`), pobierz projekt, uruchom `1-Instaluj.bat`, a potem `2-Przygotowanie.bat`. Autostart włącza `Autostart-wlacz.bat` albo F9, „Włączaj razem z Windows”. Dane są wtedy w podfolderze `dane`.
+Zainstaluj Python 3 (`winget install Python.Python.3.13`), pobierz projekt, uruchom `1-Instaluj.bat`, a potem `2-Przygotowanie.bat`. Autostart włącza `Autostart-wlacz.bat` albo F9, „Włączaj razem z Windows”. Dane są wtedy w podfolderze `dane`.
 </details>
 
 ## Klawisze

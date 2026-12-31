@@ -5,7 +5,7 @@ echo.
 where py >nul 2>nul
 if errorlevel 1 (
   echo Brakuje Pythona. Zainstaluj go poleceniem ponizej, a potem uruchom ten plik jeszcze raz:
-  echo   winget install Python.Python.3.12
+  echo   winget install Python.Python.3.13
   pause
   exit /b 1
 )

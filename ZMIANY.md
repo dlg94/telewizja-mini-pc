@@ -13,6 +13,7 @@ Numer wersji jest w pliku `wersja.txt`. Z niego bierze go instalator i program, 
 - Program pamięta, gdzie film w VLC został przerwany, i pyta, czy kontynuować.
 - VLC zaczyna z tą samą głośnością co reszta programu.
 - W „Plikach” telefon ma przyciski −30 s i +30 s zamiast zmiany kanału.
+- Program zbudowany na Pythonie 3.13.
 - [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commits/main/pliki.py)
 
 ## 0.0.11 (2026-12-31)
