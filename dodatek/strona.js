@@ -36,14 +36,15 @@ addEventListener('pointerdown', akt, true);
 glos(); addEventListener('playing', ustawGlos, true);
 if (CDA) document.addEventListener('tv-wyjdz', cda);
 // przyciski dla myszy: pokazuja sie po jej ruszeniu
-let pasek, tp; const CALY=matchMedia('(display-mode: fullscreen)'), okienko=()=>chrome.runtime.sendMessage({okno:1}).catch(()=>{});
+let pasek, tp; const skala=()=>{ if (pasek) pasek.style.zoom=Math.max(.6,Math.min(innerWidth/1920,innerHeight/1080)); }; addEventListener('resize',skala);      // w malym oknie mniejsze
+const CALY=matchMedia('(display-mode: fullscreen)'), okienko=()=>chrome.runtime.sendMessage({okno:1}).catch(()=>{});
 CALY.addEventListener('change', ()=>{ if (pasek){ pasek.remove(); pasek=null; } });
 function przyciski(){
-  if (!pasek){ pasek=document.createElement('div'); pasek.id='tv-pasek'; pasek.style.cssText='position:fixed;right:2vw;bottom:2vh;max-width:96vw;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;z-index:2147483647';
+  if (!pasek){ pasek=document.createElement('div'); pasek.id='tv-pasek'; pasek.style.cssText='position:fixed;right:2vw;bottom:2vh;max-width:96%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;z-index:2147483647';
     for (const [n,f] of YT ? [['◀ Wstecz',wstecz],['Zakładki',zakladki],['Telewizja',tv],['Nowości',NOWOSCI.przelacz],['Ciszej',()=>glos('down')],['Głośniej',()=>glos('up')],['Okno',okienko]] : [['◀ Wstecz',wstecz],['Darmowe',cda],['Telewizja',tv],['Nowości',NOWOSCI.przelacz],['Ciszej',()=>glos('down')],['Głośniej',()=>glos('up')],['Okno',okienko]]){
       const b=document.createElement('button'); b.textContent=n==='Okno'&&!CALY.matches?'Cały ekran':n; b.tabIndex=-1; if (n==='Nowości') NOWOSCI.licznik(i=>{ b.textContent=n+(i?' '+i:''); }); b.style.cssText='font:bold 26px Arial,sans-serif;color:#fff;background:#b0202a;border:0;border-radius:10px;padding:16px 26px;cursor:pointer';
       b.addEventListener('mousedown', e=>e.preventDefault()); b.addEventListener('click', e=>{ e.stopPropagation(); f(); }); pasek.append(b); } }
-  if (!pasek.isConnected) document.documentElement.append(pasek);
+  skala(); if (!pasek.isConnected) document.documentElement.append(pasek);
   document.documentElement.style.cursor=''; clearTimeout(tp); tp=setTimeout(()=>{ if (pasek) pasek.remove(); document.documentElement.style.cursor='none'; }, 4000);
 }
 addEventListener('mousemove', przyciski, true);

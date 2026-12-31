@@ -26,7 +26,7 @@
   #pyt b{font-size:3.4vw;max-width:80vw} #pyt p{margin:0;font-size:2.2vw;color:#c8ccd4} #pyt div{display:flex;gap:2vw} #pyt button{font-size:2.6vw;padding:3.5vh 3vw;border:.4vw solid transparent} #pyt .fok{border-color:#fff;background:#b0202a}
   #linia{position:fixed;left:8vw;right:8vw;bottom:17vh;height:3vh;border-radius:1.5vh;background:#444d;display:none;z-index:9;cursor:pointer} #linia.on{display:block} #linia i{display:block;height:100%;border-radius:1.5vh;background:#e02020}
   #linia span{position:absolute;left:0;right:0;bottom:4vh;text-align:center;font:bold 3vw Arial,sans-serif;text-shadow:0 0 .6vw #000,0 0 .6vw #000;pointer-events:none}
-  #pasek{position:fixed;left:50%;bottom:3vh;transform:translateX(-50%);display:none;gap:12px;z-index:9;background:#111d;padding:18px;border-radius:16px} #pasek.on{display:flex}
+  #pasek{position:fixed;left:2%;right:2%;margin:0 auto;width:fit-content;bottom:3vh;display:none;flex-wrap:wrap;justify-content:center;gap:12px;z-index:9;background:#111d;padding:18px;border-radius:16px} #pasek.on{display:flex}
   button{font:bold 26px Arial,sans-serif;color:#fff;background:#2b303a;border:0;border-radius:10px;padding:16px 22px;cursor:pointer;white-space:nowrap} button:hover{background:#b0202a}
   #wroc{position:absolute;right:20px;top:14px} #ustB{position:absolute;right:240px;top:14px} #nowB{position:absolute;right:425px;top:14px}
   #ust{position:fixed;inset:0;background:#101218;box-shadow:0 0 0 400px #101218;display:none;padding:36px 60px;z-index:4;font-size:26px} #ust.on{display:flex;flex-direction:column}
@@ -63,8 +63,10 @@ const CALY=matchMedia('(display-mode: fullscreen)'); CALY.addEventListener('chan
 function uklad(){ const x=(obr.szer+obr.nak)/100, y=(obr.wys+obr.nak)/100, sw=innerWidth, sh=innerHeight, a=obr.szer/100, b=obr.wys/100;
   const k=Math.min((1-2*x)*sw/1920,(1-2*y)*sh/1080), n=$('nak').style;      // zoom, nie scale: litery zostaja ostre
   n.zoom=k; n.left=Math.round((sw-1920*k)/2)/k+'px'; n.top=Math.round((sh-1080*k)/2)/k+'px';
+  $('pasek').style.zoom=$('osd').style.zoom=Math.max(.6,Math.min(sw/1920,sh/1080)); nadPaskiem();      // w malym oknie mniejsze, ale czytelne; co sie nie miesci, idzie do drugiego rzedu
   $('film').style.width=FH*sw/sh+'px';      // proporcje ekranu; czarne pasy YouTube dodaje sam
   $('film').style.transform=`translate(${a*sw}px,${b*sh}px) scale(${(1-2*a)*sh/FH},${(1-2*b)*sh/FH})`; }
+function nadPaskiem(){ const p=$('pasek'), on=p.classList.contains('on'); $('linia').style.bottom=on?`max(17vh, ${innerHeight-p.getBoundingClientRect().top+10}px)`:''; }      // pasek czasu nie zachodzi na przyciski
 let tR;
 function pokazRamke(){ Object.assign($('ramka').style,{left:obr.szer+'vw',right:obr.szer+'vw',top:obr.wys+'vh',bottom:obr.wys+'vh'});
   $('ramka').classList.add('on'); clearTimeout(tR); tR=setTimeout(()=>$('ramka').classList.remove('on'),6000);
@@ -175,7 +177,7 @@ addEventListener('keydown',e=>{
   else if (k==='ArrowDown'){ if (Math.floor(w/4)<Math.floor((n-1)/4)) w=Math.min(n-1,w+4); zaznacz(); }
   else if (k==='ArrowLeft'&&w>0){ w--; zaznacz(); } else if (k==='ArrowRight'&&w<n-1){ w++; zaznacz(); }
 },true);
-addEventListener('mousemove',()=>{ document.body.classList.remove('cicho'); $('pasek').classList.toggle('on',!!gra&&!pyt); if (gra&&!pyt&&cel===null&&yt&&yt.getCurrentTime) linia(yt.getCurrentTime()); clearTimeout(tM); tM=setTimeout(()=>{ document.body.classList.add('cicho'); $('pasek').classList.remove('on'); },3500); });
+addEventListener('mousemove',()=>{ document.body.classList.remove('cicho'); $('pasek').classList.toggle('on',!!gra&&!pyt); nadPaskiem(); if (gra&&!pyt&&cel===null&&yt&&yt.getCurrentTime) linia(yt.getCurrentTime()); clearTimeout(tM); tM=setTimeout(()=>{ document.body.classList.add('cicho'); $('pasek').classList.remove('on'); nadPaskiem(); },3500); });
 $('film').onclick=pauza;
 $('linia').onclick=e=>{ const r=$('linia').getBoundingClientRect(); skoczDo(dlFilmu()*(e.clientX-r.left)/r.width); };
 // ---- polecenia z tabletu ----
