@@ -1,5 +1,8 @@
 // youtube.com/tv dziala tylko na telewizorach, wiec na tej jednej stronie przegladarka przedstawia sie jako telewizor
 Object.defineProperty(Navigator.prototype, 'userAgent', {configurable:true, get:()=>'Mozilla/5.0 (PS4; Leanback Shell) Gecko/20100101 Firefox/65.0 LeanbackShell/01.00.01.75 Sony PS4/ (PS4, , no, CH)'});
+// YouTube na telewizorze zatrzymuje film, gdy okno przestaje byc aktywne. Na komputerze to zwykle klikniecie obok, wiec film gra dalej.
+// Zaslonieta albo zminimalizowana karta zatrzymuje sie jak dotad (visibilitychange).
+addEventListener('blur', e => { if (e.target===window) e.stopImmediatePropagation(); }, true);
 // przycisk Wstecz dla myszy: to samo, co Esc na klawiaturze
 const KODY={Escape:27,Enter:13,ArrowLeft:37,ArrowUp:38,ArrowRight:39,ArrowDown:40};
 const klawisz = k => { for (const typ of ['keydown','keyup']){

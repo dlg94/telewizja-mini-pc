@@ -396,8 +396,9 @@ function rysujUlub(){ const k=el('div'); k.id='kafle';
     d.onclick=()=>{ ulubWyb=n; ulubiony(n); }; k.append(d); }
   const x=guzik('Zamknij',zamknijOkna); x.classList.add('x');
   $('ulub').replaceChildren(el('h1','Ulubione'), x, k, el('div','Strzałki i Enter albo klawisz z literą. Delete usuwa. Dodawanie: lista kanałów, gwiazdka przy nazwie lub klawisz +','dol')); }
-let ustWyb=0, ustW=[], tJak;
-async function pokazUst(){ ukryj(); ukryjEpg(); zamknijOkna(); if (poNagr && !nagr) graj(gra<0?0:gra); let h=0; try { tel=await (await fetch('/telefon')).json(); h=(await (await fetch('/wylacznik')).json()).h; } catch(e){}
+let ustWyb=0, ustW=[], tJak, naStart='tv';
+const STARTY=[['tv','telewizja'],['yt','zakładki YouTube'],['ytcaly','cały YouTube'],['cda','CDA'],['pliki','pliki']];
+async function pokazUst(){ ukryj(); ukryjEpg(); zamknijOkna(); if (poNagr && !nagr) graj(gra<0?0:gra); let h=0; try { tel=await (await fetch('/telefon')).json(); h=(await (await fetch('/wylacznik')).json()).h; naStart=await (await fetch('/start')).json(); } catch(e){}
   const G=[0,1,2,3,4,6,8], ob=(co,o)=>fetch('/obraz?co='+co+'&d='+(o>0?'%2B':'-')).then(r=>r.json()).then(w=>{ obr=w; rysujUst(); });
   ustW=[
     {n:'Jakość obrazu', w:()=>(jakosc()?jakosc()+'p':'Auto')+(wideo.videoHeight?' (teraz '+wideo.videoHeight+'p)':''), f:o=>{ const n=JAKOSCI.length; localStorage.jakosc=JAKOSCI[(Math.max(0,JAKOSCI.indexOf(jakosc()))+(o||1)+n)%n]; clearTimeout(tJak); tJak=setTimeout(()=>wybierzJakosc(true),700); rysujUst(); }},
@@ -407,6 +408,8 @@ async function pokazUst(){ ukryj(); ukryjEpg(); zamknijOkna(); if (poNagr && !na
     {n:'Sterowanie z telefonu', w:()=>tel.wl?'włączone':'wyłączone', f:async()=>{ try { tel=await (await fetch('/telefon',{method:'POST',headers:{'X-TV':'1'},body:JSON.stringify(!tel.wl)})).json(); if (tel.blad) osd('Nie udało się włączyć sterowania z telefonu',4000); } catch(e){} if (ustOn()) rysujUst(); }},
     ...(kanaly.every(c=>String(c.id).startsWith('net-')) ? [{n:'Konto WP Pilot', b:'Zaloguj', f:()=>{ zamknijOkna(); konto(false).catch(()=>{}); }}] : []),
     {n:'Zakładki YouTube', b:'Otwórz', f:()=>fetch('/tryb?v=yt').then(()=>{ location.replace('/yt?ust'); }).catch(()=>{})},
+    {n:'Co włączać na start', w:()=>(STARTY.find(x=>x[0]===naStart)||STARTY[0])[1], f:async o=>{ const n=STARTY.length, v=STARTY[(Math.max(0,STARTY.findIndex(x=>x[0]===naStart))+(o||1)+n)%n][0];
+      try { const r=await fetch('/start',{method:'POST',headers:{'X-TV':'1'},body:JSON.stringify(v)}); if (!r.ok) throw 0; naStart=v; } catch(e){ osd('Nie udało się zapisać',4000); } if (ustOn()) rysujUst(); }},
     {n:'Widok (F11)', get b(){ return CALY.matches?'Przełącz na okno':'Przełącz na cały ekran'; }, f:()=>{ const byl=CALY.matches; document.dispatchEvent(new CustomEvent('tv-okno')); setTimeout(()=>{ if (CALY.matches===byl) osd('Nie udało się. Zamknij program i uruchom go ponownie',5000); },1500); }},
     {n:'Schowaj na pasek zadań', b:'Minimalizuj', f:()=>{ zamknijOkna(); minimalizuj(); }},
     skrotW('Skrót na pulpicie','pulpit'), skrotW('Skrót w menu Start','menu'), skrotW('Włączaj razem z Windows','autostart'),

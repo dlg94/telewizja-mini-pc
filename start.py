@@ -53,7 +53,7 @@ def main():
             serwer.start()
         except OSError:
             return komunikat("Telewizja jest już uruchomiona. Jeśli jej nie widzisz, może działać na innym koncie Windows tego komputera.")
-    adres = "http://localhost:%d/" % serwer.PORT
+    adres = "http://localhost:%d/?start" % serwer.PORT
     arg = [b, "--user-data-dir=" + os.path.join(DANE, "brave"), "--load-extension=" + (os.path.join(TU, "dodatek-widevine") if co == "widevine" else dodatek()),
            "--no-first-run", "--no-default-browser-check", "--hide-crash-restore-bubble", "--autoplay-policy=no-user-gesture-required"]
     arg += ["about:blank"] if co == "widevine" else ["--app=" + adres] + ([] if co == "okno" or w_oknie() else ["--start-fullscreen"])

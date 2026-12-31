@@ -461,6 +461,23 @@ def glos(d):
     return wynik
 
 
+PLIK_STARTU = os.path.join(DANE, "start.json")      # co wlaczyc na start: Ustawienia, "Co włączać na start"
+STARTY = {"tv": "/", "yt": "/yt", "ytcaly": None, "cda": "/cda", "pliki": "/pliki"}
+# caly YouTube dziala tylko z dodatkiem, a ten bywa gotowy chwile po oknie; bez niego po kilku probach zakladki
+START_YT = """<!doctype html><html lang="pl"><meta charset="utf-8"><title>WP Pilot - TV</title><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0d12;color:#fff;font:4vh Arial,sans-serif">YouTube...
+<script>setTimeout(()=>{ const n=+(sessionStorage.startYt||0); if (document.documentElement.dataset.tvDodatek){ sessionStorage.removeItem('startYt'); location.replace('https://www.youtube.com/tv'); }
+else if (n<8){ sessionStorage.startYt=n+1; location.reload(); } else { sessionStorage.removeItem('startYt'); location.replace('/yt'); } },500)</script></body></html>"""
+
+
+def co_na_start():
+    try:
+        with open(PLIK_STARTU, encoding="utf-8") as f:
+            v = json.load(f)
+        return v if isinstance(v, str) and v in STARTY else "tv"
+    except (OSError, ValueError):
+        return "tv"
+
+
 PLIK_OKNA = os.path.join(DANE, "okno.json")      # "okno" albo "caly": tak otworzy sie nastepnym razem
 PLIK_ULUB = os.path.join(DANE, "ulubione.json")
 BRAVE = {"pid": None}                     # wpisuje start.py
@@ -572,6 +589,38 @@ class Handler(BaseHTTPRequestHandler):
 
         if sciezka == "/cda/lista":
             self._json(cda.lista())
+            return
+
+        if sciezka == "/" and p.query == "start":      # tak otwiera sie program
+            v = co_na_start()
+            zmien_tryb({"tv": "gra", "ytcaly": "yt"}.get(v, v))
+            dane = b"" if STARTY[v] else START_YT.encode("utf-8")
+            self.send_response(302 if STARTY[v] else 200)
+            if STARTY[v]:
+                self.send_header("Location", STARTY[v])
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(dane)))
+            self.end_headers()
+            self.wfile.write(dane)
+            return
+
+        if sciezka == "/start":
+            self._json(co_na_start())
+            return
+
+        if sciezka == "/favicon.ico":        # ikona okna na pasku zadan
+            try:
+                with open(os.path.join(TU, "instalator", "ikona.ico"), "rb") as f:
+                    dane = f.read()
+            except OSError:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "image/x-icon")
+            self.send_header("Content-Length", str(len(dane)))
+            self.end_headers()
+            self.wfile.write(dane)
             return
 
         if sciezka in ("/", "/index.html", "/yt", "/cda", "/filmy", "/pliki"):
@@ -750,7 +799,7 @@ class Handler(BaseHTTPRequestHandler):
             pliki.post(self, self.path[7:], tresc)
             return
         # naglowek X-TV: obca strona w przegladarce nie moze go wyslac, wiec nie zmieni ulubionych ani nie zamknie programu
-        if self.headers.get("X-TV") == "1" and self.path in ("/ulubione", "/konto", "/zamknij", "/usun-dane", "/skroty", "/minimalizuj", "/wersja", "/okno", "/telefon", "/yt/ustawienia", "/yt/sprawdz"):
+        if self.headers.get("X-TV") == "1" and self.path in ("/ulubione", "/konto", "/zamknij", "/usun-dane", "/skroty", "/minimalizuj", "/wersja", "/okno", "/start", "/telefon", "/yt/ustawienia", "/yt/sprawdz"):
             tresc = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 200000))
             if self.path == "/telefon":        # wlacznik sterowania z telefonu
                 try:
@@ -784,6 +833,17 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if self.path == "/minimalizuj":
                 self._json({"ok": okno.minimalizuj(BRAVE["pid"])})
+                return
+            if self.path == "/start":          # co wlaczac na start
+                try:
+                    v = json.loads(tresc)
+                    if not isinstance(v, str) or v not in STARTY:
+                        raise ValueError
+                    zapisz_json(PLIK_STARTU, v)
+                except (ValueError, OSError):
+                    self.send_error(400)
+                    return
+                self._json(v)
                 return
             if self.path == "/okno":           # zglasza dodatek, gdy zmieni sie widok
                 if tresc in (b'"okno"', b'"caly"'):

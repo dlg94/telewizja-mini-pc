@@ -1,12 +1,18 @@
 # Dziennik zmian
 
-**Aktualna wersja: 0.0.10** (2026-12-31, testowa)
+**Aktualna wersja: 0.0.11** (2026-12-31, testowa)
 
 - Strona programu: https://d4g.pl/filmy/smart-tv-z-laptopa/
 - Kod: https://github.com/dlg94/telewizja-mini-pc
 - Pobieranie: https://pliki.d4g.pl/udost/minipc/Telewizja-test.zip
 
 Numer wersji jest w pliku `wersja.txt`. Z niego bierze go instalator i program, który sprawdza ten plik na GitHubie i informuje o nowszej wersji.
+
+## 0.0.11 (2026-12-31)
+- „Cały YouTube” nie zatrzymuje już filmu po kliknięciu poza okno programu.
+- Nowe ustawienie w F9: „Co włączać na start” (telewizja, zakładki YouTube, cały YouTube, CDA albo pliki).
+- Ikona programu na pasku zadań.
+- [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commits/main/serwer.py)
 
 ## 0.0.10 (2026-12-31)
 - YouTube i CDA w małym oknie: przyciski zmniejszają się razem z oknem i mieszczą się na ekranie, a pasek czasu na nie nie nachodzi.
