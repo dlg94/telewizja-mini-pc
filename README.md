@@ -8,7 +8,7 @@ Zamienia komputer z Windows podłączony do telewizora w prosty odbiornik: darmo
 
 ## Co potrafi
 
-- Lista kanałów, 12 ulubionych pod literami, program TV z podglądem kolejnych audycji.
+- Lista kanałów, 12 ulubionych pod literami, program TV z podglądem kolejnych audycji, na ekranie widać, co teraz gra i ile zostało.
 - Zakładki YouTube: własne grupy kanałów z najnowszymi filmami, bez logowania. Jest też „Cały YouTube” w wersji na telewizor.
 - Filmy i powtórki z ostatnich 7 dni z kanałów w Twoim pakiecie, darmowe filmy z CDA (własne konto) i całe filmy z YouTube.
 - Pliki: filmy, muzyka i zdjęcia z dysku, pendrive'a i folderów w sieci. Czego nie zagra Brave, otwiera VLC.
@@ -51,6 +51,7 @@ Zainstaluj Python 3 (`winget install Python.Python.3.12`), pobierz projekt, uruc
 | U | ulubione |
 | Q W E R / A S D F / Z X C V | kanał ulubiony |
 | 0–9 | numer kanału |
+| I | co teraz gra |
 | F2 | program TV |
 | F3 | YouTube |
 | F5 | filmy i powtórki |
@@ -63,7 +64,7 @@ Zainstaluj Python 3 (`winget install Python.Python.3.12`), pobierz projekt, uruc
 | M | wycisz |
 | Esc | zamknij okno, wstecz |
 
-Mysz: po jej ruszeniu na dole pojawia się pasek przycisków. Na YouTube prawy przycisk to wstecz.
+Mysz: po jej ruszeniu na dole pojawia się pasek przycisków, a nad nim kanał, tytuł audycji, postęp i co będzie potem. Na YouTube prawy przycisk to wstecz.
 
 ## Telefon jako pilot
 

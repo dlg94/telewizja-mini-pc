@@ -12,6 +12,7 @@ gora / dol          kanal            lewo / prawo    glosnosc
 Enter albo F1       lista kanalow    U               ulubione
 Q W E R / A S D F / Z X C V          kanal ulubiony
 0-9                 numer kanalu     spacja          pauza
+I  co teraz gra (to samo widac nad paskiem przyciskow po ruszeniu mysza)
 F2 program TV       F3 YouTube
 F5 filmy i powtorki (nagrania z ostatnich 7 dni z kanalow w Twoim pakiecie)
 F7 nowe filmy z zakladek YouTube i historia powiadomien (strzalki, Enter wlacza film, Esc zamyka)

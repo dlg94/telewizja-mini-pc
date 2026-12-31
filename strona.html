@@ -71,6 +71,9 @@ jestem(); if (document.hidden) KARTY.postMessage('kto'); document.addEventListen
   #epgLinia { position:absolute; top:80px; width:3px; background:#ff5560; }
   #epgPomoc { position:absolute; left:40px; bottom:18px; font-size:22px; color:#aaa; }
   body.cicho { cursor:none; }
+  #teraz { flex:0 0 100%; padding:0 10px 8px; text-align:center; } #teraz b { display:block; font-size:34px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #teraz div { display:flex; align-items:center; justify-content:center; gap:20px; margin-top:8px; font-size:24px; color:#ccc; white-space:nowrap; } #teraz div span:last-child { overflow:hidden; text-overflow:ellipsis; }
+  #teraz i { flex:0 0 300px; height:8px; background:#444; border-radius:4px; overflow:hidden; } #teraz u, .kaf u { display:block; height:8px; background:#e04450; } .kaf u { position:absolute; left:0; bottom:0; }
   /* mini PC: przyciski dla myszy, ulubione i ustawienia */
   #pasek { position:fixed; left:0; right:0; bottom:0; display:flex; justify-content:center; gap:12px; padding:22px; background:#111d; border-radius:16px; opacity:0; visibility:hidden; transition:opacity .2s; }
   #panel.on ~ #pasek, #epg.on ~ #pasek, .okno.on ~ #pasek { display:none; }
@@ -158,12 +161,23 @@ async function wezProgram(){
   try { program=await (await fetch('/program')).json(); } catch(e){ return; }
   kanaly.forEach((c,i)=>{ const p=program[c.id], s=lista.children[i].querySelector('small'); s.textContent=p && p[0] ? p[0][2] : ''; });
 }
-setInterval(()=>{ wezProgram().then(()=>{ if (ulubOn()) rysujUlub(); }); }, 60000);
+function odswiezProgram(){ wezProgram().then(()=>{ if (ulubOn()) rysujUlub(); rysujTeraz(); }); }
+setInterval(odswiezProgram, 60000);
+// przy pierwszym uruchomieniu program TV dopiero sie pobiera: nie czekaj na niego cala minute
+const tPusty=setInterval(()=>{ if (Object.keys(program).length) clearInterval(tPusty); else if (kanaly.length) odswiezProgram(); }, 5000);
+const ileMinelo = t => Math.max(0,Math.min(100,(Date.now()/1000-t[0])/(t[1]-t[0])*100))+'%';
+// co leci teraz: nad paskiem przyciskow, tak jak na tablecie
+function rysujTeraz(i=gra){ const r=$('teraz'); if (!r || !kanaly[i]) return;
+  const [t,n]=program[kanaly[i].id]||[], d=el('div');
+  r.replaceChildren(el('b', nazwa(i)+(t?'  ·  '+t[2]:'')));
+  if (t){ const p=el('i'), u=el('u'); u.style.width=ileMinelo(t); p.append(u); d.append(el('span',godz(t[0])+'–'+godz(t[1])), p); }
+  if (n) d.append(el('span','potem '+godz(n[0])+'  '+n[2]));
+  if (d.firstChild) r.append(d); }
 function osdKanal(i){             // nazwa kanalu + co leci teraz i potem
-  osd(nazwa(i), 6000);
+  osd(nazwa(i), 6000); rysujTeraz(i);
   const [t,n]=program[kanaly[i].id]||[];
   if (t){ osdEl.append(el('small', godz(t[0])+'–'+godz(t[1])+'  '+t[2]));
-    const pasek=el('i'), u=el('u'); u.style.width=Math.min(100,(Date.now()/1000-t[0])/(t[1]-t[0])*100)+'%'; pasek.append(u); osdEl.append(pasek); }
+    const pasek=el('i'), u=el('u'); u.style.width=ileMinelo(t); pasek.append(u); osdEl.append(pasek); }
   if (n) osdEl.append(el('small', godz(n[0])+'  '+n[2]));
 }
 function pokazPlan(i){
@@ -296,7 +310,7 @@ async function graj(i){
     tryb='gra'; trybNr++; fetch('/tryb?v=gra').catch(()=>{});
   }
   const nr=++proba; gra=i; localStorage.kanal=kanaly[i].id;
-  osd(nazwa(i)+' ...', 0);
+  osd(nazwa(i)+' ...', 0); rysujTeraz();
   try {
     await player.unload();
     if (nr!==proba) return;
@@ -373,7 +387,7 @@ function gwiazdka(i){ const id=String(kanaly[i].id), n=ulub.indexOf(id);
 function pokazUlub(){ ukryj(); ukryjEpg(); zamknijOkna(); if (poNagr && !nagr) graj(gra<0?0:gra); $('ulub').classList.add('on'); rysujUlub(); }
 function rysujUlub(){ const k=el('div'); k.id='kafle';
   for (let n=0;n<12;n++){ const i=kanaly.findIndex(c=>String(c.id)===ulub[n]), d=el('div',null,'kaf'+(n===ulubWyb?' wyb':'')+(i>=0&&i===gra?' gra':'')); d.append(el('i',LIT[n]));
-    if (i>=0){ const t=(program[kanaly[i].id]||[])[0]; d.append(el('b',kanaly[i].name)); if (t) d.append(el('span',t[2]+'  '+godz(t[0])+'–'+godz(t[1]))); } else d.append(el('span','puste'));
+    if (i>=0){ const t=(program[kanaly[i].id]||[])[0]; d.append(el('b',kanaly[i].name)); if (t){ const u=el('u'); u.style.width=ileMinelo(t); d.append(el('span',t[2]+'  '+godz(t[0])+'–'+godz(t[1])), u); } } else d.append(el('span','puste'));
     d.onclick=()=>{ ulubWyb=n; ulubiony(n); }; k.append(d); }
   const x=guzik('Zamknij',zamknijOkna); x.classList.add('x');
   $('ulub').replaceChildren(el('h1','Ulubione'), x, k, el('div','Strzałki i Enter albo klawisz z literą. Delete usuwa. Dodawanie: lista kanałów, gwiazdka przy nazwie lub klawisz +','dol')); }
@@ -403,7 +417,7 @@ let pewnyU=0;      // osobne potwierdzenie; dwuklik i przytrzymany Enter nie wys
 function usunDane(){ const t=Date.now()-pewnyU; if (t<1200) return;
   if (t>12000){ pewnyU=Date.now(); osd('Usunie logowanie do WP, YouTube i CDA, ulubione, zakładki, foldery z sieci i ustawienia. Twoje pliki zostaną. Naciśnij „Usuń dane” jeszcze raz, żeby potwierdzić',12000); return; }
   fetch('/usun-dane',{method:'POST',headers:{'X-TV':'1'},body:'"usun"'}).then(r=>{ if (!r.ok) throw 0; osd('Usuwam dane...',0); if (player) player.unload().catch(()=>{}); }).catch(()=>{ pewnyU=0; osd('Nie udało się usunąć danych',5000); }); }
-const KLAW=[['▲ ▼','kanał'],['◀ ▶','głośność'],['Enter / F1','lista kanałów'],['U','ulubione, Q…V kanał'],['0–9','numer kanału'],['F2','program TV'],['F3','YouTube'],['F5','filmy i powtórki'],['F6','CDA'],['F7','nowe filmy z YouTube'],['F8','pliki: dyski, USB, sieć'],['spacja','pauza'],['F9','te ustawienia'],['F11','okno / cały ekran'],['Esc','zamknij okno']];
+const KLAW=[['▲ ▼','kanał'],['◀ ▶','głośność'],['Enter / F1','lista kanałów'],['U','ulubione, Q…V kanał'],['0–9','numer kanału'],['F2 / I','program TV / co teraz gra'],['F3','YouTube'],['F5','filmy i powtórki'],['F6','CDA'],['F7','nowe filmy z YouTube'],['F8','pliki: dyski, USB, sieć'],['spacja','pauza'],['F9','te ustawienia'],['F11','okno / cały ekran'],['Esc','zamknij okno']];
 function rysujUst(){ const x=guzik('Zamknij',zamknijOkna), kl=el('div'); x.classList.add('x'); kl.id='klawisze';
   KLAW.forEach(([a,b])=>{ const d=el('div'); d.append(el('b',a),'  '+b); kl.append(d); });
   $('ust').replaceChildren(el('h1','Ustawienia'), x, ...ustW.map((u,i)=>{ const d=el('div',null,'wiersz'+(i===ustWyb?' wyb':'')); d.append(el('span',u.n)); if (u.b) d.append(guzik(u.b,u.f)); else d.append(guzik('−',()=>{ustWyb=i;u.f(-1);}), el('b',u.w()), guzik('+',()=>{ustWyb=i;u.f(1);})); return d; }));
@@ -518,9 +532,10 @@ function klawiszOkna(k, powt){
     else if (k==='Enter'){ if (!powt) ulubiony(ulubWyb); } else if (k==='Delete'){ if (ulub[ulubWyb]){ ulub[ulubWyb]=null; zapiszUlub(); } } else return false;
     if (ulubOn()) rysujUlub(); return true; }
   return false; }
-function przyciski(){ const n=!!nagr; if ($('pasek').dataset.n===String(n)) return; $('pasek').dataset.n=n; $('pasek').replaceChildren(...(n ? [guzik('◀ Lista',pokazPowt,'Esc'), guzik('Telewizja',()=>graj(gra<0?0:gra),'F1'), guzik('Od początku',()=>doCzasu(0),'Home'), guzik('− 30 s',()=>skok(-30),'◀'), guzik('Pauza',()=>pauza(),'spacja'), guzik('+ 30 s',()=>skok(30),'▶'), guzik('+ 5 min',()=>skok(300)), guzik('Ciszej',()=>glos('down'),'▼'), guzik('Głośniej',()=>glos('up'),'▲'), guzik('Wycisz',()=>glos('mute'),'M'), ...NOWB, guzik('Ustawienia',pokazUst,'F9')] : PASEK)); }
+function przyciski(){ const n=!!nagr; if ($('pasek').dataset.n===String(n)) return; $('pasek').dataset.n=n; $('pasek').replaceChildren(...(n ? [guzik('◀ Lista',pokazPowt,'Esc'), guzik('Telewizja',()=>graj(gra<0?0:gra),'F1'), guzik('Od początku',()=>doCzasu(0),'Home'), guzik('− 30 s',()=>skok(-30),'◀'), guzik('Pauza',()=>pauza(),'spacja'), guzik('+ 30 s',()=>skok(30),'▶'), guzik('+ 5 min',()=>skok(300)), guzik('Ciszej',()=>glos('down'),'▼'), guzik('Głośniej',()=>glos('up'),'▲'), guzik('Wycisz',()=>glos('mute'),'M'), ...NOWB, guzik('Ustawienia',pokazUst,'F9')] : [TERAZ, ...PASEK])); if (!n) rysujTeraz(); }
 const NOWB=window.NOWOSCI ? [guzik('Nowości',()=>NOWOSCI.przelacz(),'F7')] : [];
 if (NOWB[0]) NOWOSCI.licznik(n=>{ NOWB[0].firstChild.data='Nowości'+(n?' '+n:''); NOWB[0].style.background=n?'#b0202a':''; });
+const TERAZ=el('div'); TERAZ.id='teraz';
 const PASEK=[guzik('Kanały',()=>otwarty()?ukryj():pokaz(),'F1'), guzik('Ulubione',()=>ulubOn()?zamknijOkna():pokazUlub(),'U'), guzik('Filmy',pokazPowt,'F5'), guzik('Program',()=>epgOn()?ukryjEpg():pokazEpg(),'F2'), guzik('Kanał −',()=>skocz(-1),'▼'), guzik('Kanał +',()=>skocz(1),'▲'),
   guzik('Ciszej',()=>glos('down'),'◀'), guzik('Głośniej',()=>glos('up'),'▶'), guzik('Wycisz',()=>glos('mute'),'M'), guzik('Pauza',()=>pauza(),'spacja'), guzik('YouTube',doYt,'F3'), ...NOWB, guzik('CDA',doCda,'F6'), guzik('Pliki',doPlikow,'F8'), guzik('Ustawienia',pokazUst,'F9')];
 przyciski();
@@ -549,6 +564,7 @@ addEventListener('keydown', e => {
   else if (k==='F6'){ if (!e.repeat) doCda(); }
   else if (k==='F9'){ if (!e.repeat) pokazUst(); }
   else if (e.code==='KeyU'){ if (!e.repeat) ulubOn() ? zamknijOkna() : pokazUlub(); }
+  else if (e.code==='KeyI' || k==='Info'){ if (!e.repeat && !o && !epgOn()) nagr ? postep() : osdKanal(cel>=0?cel:gra); }
   else if (e.code==='KeyM'){ if (!e.repeat) glos('mute'); }
   else if (k==='+' && o){ if (!e.repeat) gwiazdka(wyb); }
   else if (k==='F2'){ if (!e.repeat) epgOn() ? ukryjEpg() : pokazEpg(); }
@@ -579,7 +595,7 @@ addEventListener('contextmenu', e => { e.preventDefault(); if (powtOn()) return 
 wideo.addEventListener('click', () => { if (otwarty()) ukryj(); else if (nagr) pauza(); else if (kanaly.length) pokaz(); });
 addEventListener('mousemove', e => { document.body.classList.remove('cicho'); const nad=e.target.closest && e.target.closest('#pasek');
   $('pasek').classList.toggle('on', !!kanaly.length && !otwarty() && !epgOn() && !ulubOn() && !ustOn() && !powtOn()); if (nagr && nagr.gotowe) postep(wideo.paused?0:3500);
-  clearTimeout(tMysz); tMysz=setTimeout(()=>{ document.body.classList.add('cicho'); $('pasek').classList.remove('on'); }, nad ? 15000 : 3500); });
+  rysujTeraz(cel>=0?cel:gra); clearTimeout(tMysz); tMysz=setTimeout(()=>{ document.body.classList.add('cicho'); $('pasek').classList.remove('on'); }, nad ? 15000 : 3500); });
 
 // pomiar plynnosci do odczytu przez SSH
 function stan(){ const q=wideo.getVideoPlaybackQuality(), nr=trybNr;
