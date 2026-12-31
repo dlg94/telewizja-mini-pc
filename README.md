@@ -32,7 +32,7 @@ Potrzebujesz Windows 10 lub 11 (64-bit) i internetu. Konto [WP Pilot](https://pi
 
 Program nie ma płatnego podpisu, więc Windows może ostrzec przed nieznanym wydawcą: **Więcej informacji → Uruchom mimo to**.
 
-Instalator jest w przygotowaniu. Gdy przejdzie testy, pojawi się w zakładce [Releases](../../releases). Buduje go GitHub wprost z tego kodu ([przepis](.github/workflows/instalator.yml)).
+Zamiast ZIP-a możesz wypróbować instalator (też testowy): plik **Telewizja-instalator** z zakładki [Releases](../../releases). Nie wymaga uprawnień administratora. Suma SHA-256 leży obok pliku. Buduje go GitHub wprost z tego kodu ([przepis](.github/workflows/instalator.yml)).
 
 Okno **Przygotowanie telewizji** otworzysz ponownie z menu Start (po instalatorze) albo poleceniem `Telewizja.exe przygotuj` w folderze programu (wersja z ZIP-a).
 
