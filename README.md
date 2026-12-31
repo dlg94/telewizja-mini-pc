@@ -1,8 +1,8 @@
 # Telewizja na mini PC
 
-Zamienia komputer z Windows podłączony do telewizora w prosty odbiornik: kanały z **Twojego konta WP Pilot**, program TV, YouTube, CDA i własne pliki na jednym pełnym ekranie. Sterujesz klawiaturą, myszą, pilotem USB albo telefonem.
+Zamienia komputer z Windows podłączony do telewizora w prosty odbiornik: darmowe kanały z internetu, kanały z **Twojego konta WP Pilot**, program TV, YouTube, CDA i własne pliki na jednym pełnym ekranie. Sterujesz klawiaturą, myszą, pilotem USB albo telefonem.
 
-> **Projekt nieoficjalny.** Nie jest powiązany z Wirtualną Polską, WP Pilotem, YouTube, Google, CDA, Brave, VideoLAN ani Allegro. Wymaga własnego konta WP Pilot i pokazuje tylko kanały, które to konto obejmuje. Nie omija zabezpieczeń: kanały kodowane odtwarza Widevine w przeglądarce. Sprawdź regulaminy usług, z których korzystasz. Używasz na własną odpowiedzialność.
+> **Projekt nieoficjalny.** Nie jest powiązany z Wirtualną Polską, WP Pilotem, YouTube, Google, CDA, Brave, VideoLAN ani Allegro. Kanały z WP Pilota wymagają własnego konta i widać tylko te, które ono obejmuje. Nie omija zabezpieczeń: kanały kodowane odtwarza Widevine w przeglądarce. Sprawdź regulaminy usług, z których korzystasz. Używasz na własną odpowiedzialność.
 
 ![Przewodnik po instalacji](zrzuty/przewodnik.png)
 
@@ -22,15 +22,21 @@ Zamienia komputer z Windows podłączony do telewizora w prosty odbiornik: kana�
 
 ## Instalacja
 
-Potrzebujesz Windows 10 lub 11 i konta [WP Pilot](https://pilot.wp.pl).
+Potrzebujesz Windows 10 lub 11 (64-bit) i internetu. Konto [WP Pilot](https://pilot.wp.pl) jest opcjonalne: bez niego działają darmowe kanały, YouTube, CDA i własne pliki.
 
-1. Pobierz **Telewizja-instalator** z zakładki [Releases](../../releases) i uruchom. Nie wymaga uprawnień administratora.
+**To wersja testowa.** Opis i lista rzeczy do sprawdzenia: [d4g.pl/filmy/smart-tv-z-laptopa](https://d4g.pl/filmy/smart-tv-z-laptopa/).
+
+1. Pobierz [Telewizja-test.zip](https://pliki.d4g.pl/udost/minipc/Telewizja-test.zip) (ok. 14 MB), kliknij go prawym przyciskiem, wybierz „Wyodrębnij wszystkie” i uruchom `Telewizja.exe`. Nie uruchamiaj programu z wnętrza ZIP-a.
 2. Otworzy się okno **Przygotowanie telewizji**. Sprawdzi, czego brakuje, i pomoże: zainstalować [Brave](https://brave.com), włączyć Widevine do kanałów kodowanych, zainstalować [VLC](https://www.videolan.org/vlc/) i przepuścić telefon przez zaporę.
-3. Kliknij **Włącz telewizję**. Na ekranie pojawi się kod do WP Pilota, który zatwierdzasz na telefonie.
+3. Kliknij **Włącz telewizję**. Wybierz „Darmowe kanały bez logowania” albo zatwierdź na telefonie kod do WP Pilota.
 
-Program nie ma płatnego podpisu, więc Windows może ostrzec przed nieznanym wydawcą: **Więcej informacji → Uruchom mimo to**. Instalator buduje GitHub wprost z tego kodu ([przepis](.github/workflows/instalator.yml)), a jego sumę SHA-256 znajdziesz obok pliku.
+Program nie ma płatnego podpisu, więc Windows może ostrzec przed nieznanym wydawcą: **Więcej informacji → Uruchom mimo to**.
 
-<details><summary>Bez instalatora, ze źródeł</summary>
+Instalator jest w przygotowaniu. Gdy przejdzie testy, pojawi się w zakładce [Releases](../../releases). Buduje go GitHub wprost z tego kodu ([przepis](.github/workflows/instalator.yml)).
+
+Okno **Przygotowanie telewizji** otworzysz ponownie z menu Start (po instalatorze) albo poleceniem `Telewizja.exe przygotuj` w folderze programu (wersja z ZIP-a).
+
+<details><summary>Ze źródeł</summary>
 
 Zainstaluj Python 3 (`winget install Python.Python.3.12`), pobierz projekt, uruchom `1-Instaluj.bat`, a potem `2-Przygotowanie.bat`. Autostart włącza `Autostart-wlacz.bat` albo F9, „Włączaj razem z Windows”. Dane są wtedy w podfolderze `dane`.
 </details>
@@ -61,7 +67,7 @@ Mysz: po jej ruszeniu na dole pojawia się pasek przycisków. Na YouTube prawy p
 
 ## Telefon jako pilot
 
-1. Otwórz z menu Start **Przygotowanie telewizji**, przy telefonie kliknij **Zezwól** i zgódź się na zmianę. Dodaje jedną regułę zapory: port 8920, tylko sieć prywatna i tylko urządzenia z Twojej sieci.
+1. Otwórz **Przygotowanie telewizji**, przy telefonie kliknij **Zezwól** i zgódź się na zmianę. Dodaje jedną regułę zapory: port 8920, tylko sieć prywatna i tylko urządzenia z Twojej sieci.
 2. W ustawieniach (F9) włącz **Sterowanie z telefonu**.
 3. Otwórz na telefonie adres widoczny na ekranie i wpisz PIN.
 
@@ -82,7 +88,7 @@ W rogu ustawień są oferty Allegro z kodem QR. To **linki partnerskie**: kupuj�
 
 | Objaw | Co zrobić |
 |---|---|
-| „Wymaga Widevine, a w Brave jest ono wyłączone” | zamknij program i otwórz z menu Start „Przygotowanie telewizji”, krok 2 |
+| „Wymaga Widevine, a w Brave jest ono wyłączone” | zamknij program i otwórz „Przygotowanie telewizji”, krok 2 |
 | Telefon nie otwiera strony | otwórz „Przygotowanie telewizji”, krok 4, i sprawdź, czy telefon jest w tym samym Wi-Fi |
 | „Telewizja jest już uruchomiona” | wróć do okna przez Alt+Tab albo zamknij je i uruchom ponownie |
 | Inny problem | zajrzyj do `%LOCALAPPDATA%\Telewizja\dane\log.txt` |
@@ -91,7 +97,7 @@ Dla Linuksa jest `uruchom-linux.sh`, ale **nie był testowany**.
 
 ## Aktualizacja
 
-Uruchom nowszy instalator. Logowanie, ulubione i ustawienia zostają.
+Zamknij program, pobierz nowszy ZIP i wypakuj go w miejsce starego. Logowanie, ulubione i ustawienia zostają.
 
 ## Licencja
 
