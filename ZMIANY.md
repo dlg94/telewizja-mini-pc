@@ -1,12 +1,19 @@
 # Dziennik zmian
 
-**Aktualna wersja: 0.0.11** (2026-12-31, testowa)
+**Aktualna wersja: 0.0.12** (2026-12-31, testowa)
 
 - Strona programu: https://d4g.pl/filmy/smart-tv-z-laptopa/
 - Kod: https://github.com/dlg94/telewizja-mini-pc
 - Pobieranie: https://pliki.d4g.pl/udost/minipc/Telewizja-test.zip
 
 Numer wersji jest w pliku `wersja.txt`. Z niego bierze go instalator i program, który sprawdza ten plik na GitHubie i informuje o nowszej wersji.
+
+## 0.0.12 (2026-12-31)
+- Filmy otwierane w VLC da się obsługiwać z telefonu: pauza, głośność, przewijanie o 30 s, powrót do listy. Telefon pokazuje tytuł i czas.
+- Program pamięta, gdzie film w VLC został przerwany, i pyta, czy kontynuować.
+- VLC zaczyna z tą samą głośnością co reszta programu.
+- W „Plikach” telefon ma przyciski −30 s i +30 s zamiast zmiany kanału.
+- [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commits/main/pliki.py)
 
 ## 0.0.11 (2026-12-31)
 - „Cały YouTube” nie zatrzymuje już filmu po kliknięciu poza okno programu.

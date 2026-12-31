@@ -436,6 +436,9 @@ except (OSError, ValueError, KeyError, TypeError):
     pass
 
 
+pliki.GLOS = GLOS                         # VLC zaczyna z ta sama glosnoscia
+
+
 ZAPIS = threading.Lock()
 
 
@@ -449,11 +452,14 @@ def zapisz_json(plik, obj):
 def glos(d):
     """glosnosc odtwarzacza (nie systemu), wiec dziala tak samo na Windows i Linuksie"""
     with BLOKADA_GLOSU:
+        vlc = pliki.vlc_glos(d) if d in ("up", "down", "mute") else None
         if d == "mute":
             GLOS["cisza"] = not GLOS["cisza"]
         elif d in ("up", "down"):
             GLOS["v"] = max(0, min(100, GLOS["v"] + (5 if d == "up" else -5)))
             GLOS["cisza"] = False
+            if vlc is not None:           # w VLC glosnosc zmieniaja tez jego klawisze, liczy sie to, co jest w nim
+                GLOS["v"] = vlc
         wynik = {"c": "glos", "v": GLOS["v"], "cisza": GLOS["cisza"]}
         if d:
             zapisz_json(PLIK_GLOSU, GLOS)
@@ -736,7 +742,7 @@ class Handler(BaseHTTPRequestHandler):
                 STAN["s"] = q[0][:1000]
                 powtorki.slychac()
             self._json(dict(json.loads(STAN["s"]), tryb=TRYB["v"], logowanie=LOGOWANIE["v"], wylacznik=CZAS.h,
-                            yt=YTS["stan"] if TRYB["v"] == "yt" and yt_zyje() else None))
+                            yt=YTS["stan"] if TRYB["v"] == "yt" and yt_zyje() else None, vlc=pliki.stan()))
             return
 
         if sciezka.startswith("/pliki/"):

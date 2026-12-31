@@ -1,6 +1,6 @@
 # Pliki (F8): filmy, muzyka i zdjecia z tego komputera, pendrive'ow i folderow w sieci. Tylko odczyt.
 # Gra je przegladarka (pliki.html), a czego nie umie (AVI, dzwiek AC3 i DTS...), otwiera VLC, jesli jest zainstalowany.
-import base64, ctypes, hashlib, json, os, re, socket, string, struct, subprocess, threading, time
+import base64, ctypes, hashlib, http.client, json, os, re, secrets, socket, string, struct, subprocess, threading, time, urllib.parse
 import okno
 from dane_folder import DANE, zamien
 
@@ -14,7 +14,8 @@ W_BRAVE = {"mp4": "video/mp4", "m4v": "video/mp4", "mov": "video/mp4", "webm": "
 SMIECI = {"$recycle.bin", "system volume information", "recycler", "found.000", "lost+found"}
 MAKS = 3000
 BLOK, BLOK_SIEC, MINI = threading.RLock(), threading.Lock(), threading.Semaphore(2)
-VLC = {"p": None}
+VLC = {"g": None}                                           # film grany w VLC, patrz graj_vlc
+GLOS = {"v": 100, "cisza": False}                           # serwer.py podstawia tu swoja glosnosc
 
 
 def kon(n):
@@ -306,15 +307,97 @@ def vlc():
     return shutil.which("vlc")
 
 
-def graj_vlc(f, od):
+def wolny_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def vlc_pytaj(g, **q):
+    """sterowanie VLC: jego wlasny serwer, tylko na tym komputerze i z haslem losowanym na kazdy film; None: nie odpowiada"""
+    c = http.client.HTTPConnection("127.0.0.1", g["port"], timeout=2)
+    try:
+        c.request("GET", "/requests/status.json" + ("?" + urllib.parse.urlencode(q) if q else ""),
+                  headers={"Authorization": "Basic " + base64.b64encode((":" + g["haslo"]).encode()).decode()})
+        o = c.getresponse()
+        s = json.loads(o.read()) if o.status == 200 else None
+        if s and s.get("state") in ("playing", "paused") and s.get("length", 0) > 0 and s.get("time", 0) > 0:
+            g.update(t=int(s["time"]), d=int(s["length"]), pauza=s["state"] == "paused")
+        return s
+    except (OSError, ValueError, http.client.HTTPException):
+        return None
+    finally:
+        c.close()
+
+
+def vlc_gra():
+    g = VLC["g"]
+    return g if g and g["p"].poll() is None else None
+
+
+def vlc_klawisz(k):
+    """to samo co klawisz w oknie VLC, wiec na ekranie widac czas albo glosnosc"""
+    g = vlc_gra()
+    return bool(g and vlc_pytaj(g, command="key", val=k))
+
+
+def vlc_glos(d):
+    """glosnosc z telefonu; zwraca nowa (0-100, przy wyciszeniu te sprzed niego) albo None, gdy VLC nie gra"""
+    g = vlc_gra()
+    s = vlc_pytaj(g) if g else None
+    if not s or s.get("volume", -1) < 0:
+        return None
+    jest = lambda s: max(0, min(100, 5 * round(s["volume"] / 12.8)))
+    ustaw = lambda v: vlc_pytaj(g, command="volume", val=round(v * 2.56))
+    if d == "mute":                                         # VLC nie mowi, czy jest wyciszony, wiec cisza to glosnosc 0
+        ustaw(GLOS["v"] if GLOS["cisza"] else 0)
+        return GLOS["v"] if GLOS["cisza"] else jest(s)
+    if GLOS["cisza"]:
+        ustaw(GLOS["v"])
+        time.sleep(.15)
+    vlc_pytaj(g, command="key", val="vol-" + d)
+    time.sleep(.15)                                         # VLC zmienia glosnosc chwile po odpowiedzi
+    s = vlc_pytaj(g)
+    return jest(s) if s else None
+
+
+def vlc_miejsce(g):
+    if g.get("t") and g["t"] != g.get("zapisane"):
+        g["zapisane"] = g["t"]
+        try:
+            zapamietaj({"z": g["z"], "p": g["sc"], "t": g["t"], "d": g["d"]})
+        except (OSError, ValueError, KeyError):             # pendrive wyjety
+            pass
+
+
+def vlc_pilnuj(g):
+    """co sekunde: gdzie jest film; bez tego po Esc w VLC nie wiadomo, na czym skonczyl"""
+    glos, n = False, 0
+    while g["p"].poll() is None:
+        s = vlc_pytaj(g)
+        if s and not glos and s.get("state") == "playing":
+            glos = bool(vlc_pytaj(g, command="volume", val=0 if GLOS["cisza"] else round(GLOS["v"] * 2.56)))
+        n += 1
+        if n % 15 == 0:
+            vlc_miejsce(g)
+        time.sleep(1 if glos else .3)
+    vlc_miejsce(g)
+
+
+def graj_vlc(f, od, z, sc):
     v = vlc()
     if not v:
         return "Tego pliku Brave nie zagra. Zainstaluj VLC: menu Start, „Przygotowanie telewizji”"
     with BLOK:
         stop()
-        p = VLC["p"] = subprocess.Popen([v, "--ignore-config", "--no-one-instance", "--no-qt-privacy-ask", "--no-qt-updates-notif", "--fullscreen", "--video-on-top", "--play-and-exit", "--no-video-title-show",
+        g = {"port": wolny_port(), "haslo": secrets.token_hex(16), "z": z, "sc": sc, "n": os.path.basename(f), "t": 0, "d": 0, "pauza": False}
+        p = g["p"] = subprocess.Popen([v, "--ignore-config", "--no-one-instance", "--no-qt-privacy-ask", "--no-qt-updates-notif", "--fullscreen", "--video-on-top", "--play-and-exit", "--no-video-title-show",
                                          "--key-quit=Esc", "--key-leave-fullscreen=", "--key-vol-up=Right", "--key-vol-down=Left", "--short-jump-size=30", "--key-jump-short=a", "--key-jump+short=d",
-                                         "--sub-language=pl,pol", "--audio-language=pl,pol", "--start-time=%d" % od, f], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                         "--extraintf=http", "--http-host=127.0.0.1", "--http-port=%d" % g["port"], "--http-password=" + g["haslo"],
+                                         "--sub-language=pl,pol", "--audio-language=pl,pol", "--start-time=%d" % od, *os.environ.get("VLC_DODATKOWE", "").split(), f],
+                                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        VLC["g"] = g
+    threading.Thread(target=vlc_pilnuj, args=(g,), daemon=True).start()
 
     def pokaz():                                            # okno na wierzch i klawisze do niego
         for _ in range(40):
@@ -327,9 +410,16 @@ def graj_vlc(f, od):
 
 def stop():
     with BLOK:
-        p, VLC["p"] = VLC["p"], None
-    if p and p.poll() is None:
-        p.terminate()
+        g, VLC["g"] = VLC["g"], None
+    if g and g["p"].poll() is None:
+        vlc_miejsce(g)
+        g["p"].terminate()
+
+
+def stan():
+    """dla telefonu: co gra w VLC"""
+    g = vlc_gra()
+    return {k: g[k] for k in ("n", "t", "d", "pauza")} if g else None
 
 
 # ---- odpowiedzi dla strony ----
@@ -393,7 +483,10 @@ def get(h, co, q):
         if co == "lista":
             return h._json(lista(q.get("z"), q.get("p", "")))
         if co == "vlc":
-            return h._json({"gra": bool(VLC["p"]) and VLC["p"].poll() is None, "jest": bool(vlc())})
+            g = VLC["g"]
+            if g and g["p"].poll() is not None:
+                vlc_miejsce(g)                              # zanim strona wczyta liste z miejscami
+            return h._json({"gra": bool(vlc_gra()), "jest": bool(vlc())})
         if co == "plik":
             return kawalek(h, plik(q.get("z"), q.get("p", "")))
         if co == "mini":
@@ -414,7 +507,9 @@ def post(h, co, tresc):
         if co == "miejsce":
             zapamietaj(d)
         elif co == "vlc":
-            blad = graj_vlc(plik(d["z"], d["p"]), max(0, int(d.get("od") or 0)))
+            blad = graj_vlc(plik(d["z"], d["p"]), max(0, int(d.get("od") or 0)), d["z"], d["p"])
+        elif co == "steruj":
+            vlc_klawisz({"pauza": "play-pause", "wstecz": "jump-short", "dalej": "jump+short"}[d["co"]])
         elif co == "stop":
             stop()
         elif co == "siec":

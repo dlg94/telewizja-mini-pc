@@ -11,7 +11,7 @@ K = {"plik": None, "serwer": None, "maks": 12, "s": None, "zle": 0, "stop": 0.0}
 U = {"wl": False, "pin": "", "klucz": ""}
 BLOKADA = threading.RLock()
 POLECENIA = ("graj", "skocz", "pauza", "klawisz", "ytgraj", "ytzak", "ytlista", "ytskok", "ytprzewin", "ytcaly")
-KLAWISZE = ("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "F1", "F2", "F7")
+KLAWISZE = ("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "F1", "F2", "F7", "a", "d")
 
 
 def nowy_pin():
@@ -83,7 +83,7 @@ def odczyt(co):
         return {"kanaly": program("/channels"), "ulubione": program("/ulubione"), "maks": K["maks"]}
     if co == "stan":
         s = program("/stan")
-        return dict({k: s.get(k) for k in ("tryb", "kanal", "id", "pauza", "yt")}, logowanie=bool(s.get("logowanie")))
+        return dict({k: s.get(k) for k in ("tryb", "kanal", "id", "pauza", "yt", "vlc")}, logowanie=bool(s.get("logowanie")))
     if co in ("program", "ulubione", "yt/zakladki", "yt/ustawienia"):
         return program("/" + co)
     raise KeyError(co)

@@ -34,7 +34,8 @@ Filmy, muzyka i zdjecia z tego komputera, pendrive'ow, dyskow USB i folderow udo
 Strzalki i Enter, Esc wstecz, F8 lista dyskow. W filmie: lewo / prawo glosnosc, gora / dol inny plik, A / D przewijanie, 0-9 czesc filmu, spacja pauza.
 Zdjecia: strzalki, Enter wlacza pokaz. Przerwany film (od minuty) pyta, czy kontynuowac.
 Folder z sieci: kafelek Dodaj folder z sieci, adres np. \\192.168.1.10\Filmy, login i haslo z tamtego komputera. Delete dwa razy usuwa go z listy.
-Czego Brave nie zagra (np. AVI, dzwiek AC3 i DTS), otwiera sie w VLC: te same klawisze, Esc konczy. W VLC program nie pamieta miejsca w filmie.
+Czego Brave nie zagra (np. AVI, dzwiek AC3 i DTS), otwiera sie w VLC: te same klawisze (bez gora / dol i 0-9), Esc konczy.
+Z telefonu tez: pauza, glosnosc, 30 s w tyl i w przod, Wroc konczy. Program pamieta miejsce w filmie.
 
 MYSZ
 Rusz mysza: na dole pojawia sie pasek przyciskow. Kolko zmienia glosnosc, klikniecie otwiera liste kanalow.
