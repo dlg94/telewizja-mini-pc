@@ -24,7 +24,7 @@ Zamienia komputer z Windows podłączony do telewizora w prosty odbiornik: darmo
 
 Potrzebujesz Windows 10 lub 11 (64-bit) i internetu. Konto [WP Pilot](https://pilot.wp.pl) jest opcjonalne: bez niego działają darmowe kanały, YouTube, CDA i własne pliki.
 
-**To wersja testowa.** Opis i lista rzeczy do sprawdzenia: [d4g.pl/filmy/smart-tv-z-laptopa](https://d4g.pl/filmy/smart-tv-z-laptopa/).
+**To wersja testowa.** Opis i lista rzeczy do sprawdzenia: [d4g.pl/filmy/smart-tv-z-laptopa](https://d4g.pl/filmy/smart-tv-z-laptopa/). Co się zmieniło: [dziennik zmian](ZMIANY.md).
 
 1. Pobierz [Telewizja-test.zip](https://pliki.d4g.pl/udost/minipc/Telewizja-test.zip) (ok. 14 MB), kliknij go prawym przyciskiem, wybierz „Wyodrębnij wszystkie” i uruchom `Telewizja.exe`. Nie uruchamiaj programu z wnętrza ZIP-a.
 2. Otworzy się okno **Przygotowanie telewizji**. Sprawdzi, czego brakuje, i pomoże: zainstalować [Brave](https://brave.com), włączyć Widevine do kanałów kodowanych, zainstalować [VLC](https://www.videolan.org/vlc/) i przepuścić telefon przez zaporę.

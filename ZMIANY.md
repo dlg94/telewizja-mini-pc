@@ -1,0 +1,37 @@
+# Dziennik zmian
+
+**Aktualna wersja: 0.0.7** (2026-12-31, testowa)
+
+- Strona programu: https://d4g.pl/filmy/smart-tv-z-laptopa/
+- Kod: https://github.com/dlg94/telewizja-mini-pc
+- Pobieranie: https://pliki.d4g.pl/udost/minipc/Telewizja-test.zip
+
+Numer wersji to numer budowania na GitHubie (0.0.N), taki sam jak w nazwie instalatora.
+
+## 0.0.7 (2026-12-31)
+- Poprawka: przy stałej jakości obrazu program sam włączał audiodeskrypcję, np. na TV 4, Polsacie i TVP 1.
+- Nowe ustawienie w F9: „Audiodeskrypcja (lektor opisuje obraz)”, domyślnie wyłączona.
+- [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commit/a0867c5)
+
+## 0.0.6 (2026-12-31)
+- Nad paskiem przycisków widać, co teraz gra: tytuł, godziny, postęp i następną audycję. To samo pokazuje klawisz I.
+- Pasek postępu audycji na kafelkach ulubionych.
+- Przy pierwszym uruchomieniu opis audycji pojawia się szybciej.
+- [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commit/ae4f9e2)
+
+## 0.0.5 (2026-12-30)
+- Kanał kodowany włącza się sam, gdy Brave skończy pobierać Widevine.
+- [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commit/e3f24d8)
+
+## 0.0.4 (2026-12-30)
+- Ostre miniatury filmów z YouTube.
+- [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commit/13cf988)
+
+## 0.0.3 (2026-12-30)
+- Darmowe kanały, YouTube, CDA i pliki bez logowania do WP Pilota.
+- „Usuń dane”, skróty na pulpicie i w menu Start, włączanie razem z Windows, ostrzejsze litery.
+- [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commit/83f6242)
+
+## 0.0.2 (2026-12-30)
+- Pierwsza wersja jako zwykły program z przewodnikiem po instalacji, ekran Pliki (F8).
+- [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commit/4a0c717)
