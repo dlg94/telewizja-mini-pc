@@ -295,8 +295,13 @@ function stosujTryb(t, powod){
 }
 const ustawOdtwarzacz = () => player.configure({abr:{enabled:!jakosc(), defaultBandwidthEstimate:5e6, advanced:{minBytes:64e3}}, streaming:{bufferingGoal:20, rebufferingGoal:4}});      // male kawalki nie licza sie do pomiaru lacza
 // Jakosc: 0 = Auto (odtwarzacz sam dobiera do lacza), inaczej stala: najlepsza, jaka kanal ma do tej wysokosci
-function wybierzJakosc(odRazu){ const j=jakosc(); if (!j) return player.configure({abr:{enabled:true}});
-  player.configure({abr:{enabled:false}}); const w=player.getVariantTracks(), a=w.find(t=>t.active); if (!w.length) return;
+// Czesc kanalow (TVP 1, Polsat, TV 4) ma druga sciezke: z lektorem opisujacym obraz dla niewidomych. Gra tylko na zyczenie (F9).
+const chceAD = () => localStorage.audiodeskrypcja==='1', maAD = t => /audiodeskryp/i.test(t.label||'') || (t.audioRoles||t.roles||[]).some(r=>/describes-video|^description$/.test(r));
+function wybierzJakosc(odRazu){ const j=jakosc(); player.configure({abr:{enabled:false}});
+  const w0=player.getVariantTracks(), a=w0.find(t=>t.active), w1=w0.filter(t=>maAD(t)===chceAD()), w=w1.length?w1:w0;
+  if (!j){ if (a && !w.includes(a)){ const n=w.filter(t=>t.language===a.language).sort((x,y)=>Math.abs((x.height||0)-(a.height||0))-Math.abs((y.height||0)-(a.height||0)))[0]; if (n) player.selectVariantTrack(n, !!odRazu, odRazu?4:0); }
+    return player.configure({abr:{enabled:true}}); }
+  if (!w.length) return;
   const t=w.filter(t=>!a||t.language===a.language&&t.channelsCount===a.channelsCount).sort((x,y)=>(x.height||0)-(y.height||0)||x.bandwidth-y.bandwidth), n=t.filter(t=>(t.height||0)<=j+8).pop()||t[0];
   if (n && !n.active) player.selectVariantTrack(n, !!odRazu, odRazu?4:0); }
 let tZacina;      // gdy lacze nie nadaza za stala jakoscia, ten kanal gra dalej w Auto
@@ -396,6 +401,7 @@ async function pokazUst(){ ukryj(); ukryjEpg(); zamknijOkna(); if (poNagr && !na
   const G=[0,1,2,3,4,6,8], ob=(co,o)=>fetch('/obraz?co='+co+'&d='+(o>0?'%2B':'-')).then(r=>r.json()).then(w=>{ obr=w; rysujUst(); });
   ustW=[
     {n:'Jakość obrazu', w:()=>(jakosc()?jakosc()+'p':'Auto')+(wideo.videoHeight?' (teraz '+wideo.videoHeight+'p)':''), f:o=>{ const n=JAKOSCI.length; localStorage.jakosc=JAKOSCI[(Math.max(0,JAKOSCI.indexOf(jakosc()))+(o||1)+n)%n]; clearTimeout(tJak); tJak=setTimeout(()=>wybierzJakosc(true),700); rysujUst(); }},
+    {n:'Audiodeskrypcja (lektor opisuje obraz)', w:()=>chceAD()?'włączona':'wyłączona', f:()=>{ localStorage.audiodeskrypcja=chceAD()?'0':'1'; clearTimeout(tJak); tJak=setTimeout(()=>wybierzJakosc(true),700); rysujUst(); }},
     {n:'Wyłącz, gdy nikt nie używa pilota', w:()=>h?'po '+h+' godz.':'nigdy', f:o=>{ h=G[Math.max(0,Math.min(6,G.indexOf(h)+o))]; fetch('/wylacznik?h='+h); rysujUst(); }},
     {n:'Ramka: boki', w:()=>obr.szer+'%', f:o=>ob('szer',o)}, {n:'Ramka: góra i dół', w:()=>obr.wys+'%', f:o=>ob('wys',o)}, {n:'Odsunięcie menu od krawędzi', w:()=>obr.nak+'%', f:o=>ob('nak',o)},
     {n:'Sterowanie z telefonu', w:()=>tel.wl?'włączone':'wyłączone', f:async()=>{ try { tel=await (await fetch('/telefon',{method:'POST',headers:{'X-TV':'1'},body:JSON.stringify(!tel.wl)})).json(); if (tel.blad) osd('Nie udało się włączyć sterowania z telefonu',4000); } catch(e){} if (ustOn()) rysujUst(); }},

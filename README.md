@@ -15,7 +15,7 @@ Zamienia komputer z Windows podłączony do telewizora w prosty odbiornik: darmo
 - Darmowe kanały nadawane w internecie przez same stacje, np. TVP Info, Euronews.
 - Dymek o nowych filmach z zakładek YouTube.
 - Sterowanie z telefonu w domowym Wi-Fi, chronione PIN-em. Domyślnie wyłączone.
-- Wyłącznik czasowy, regulowana ramka dla telewizorów, które ucinają brzegi, jakość do 1080p.
+- Wyłącznik czasowy, regulowana ramka dla telewizorów, które ucinają brzegi, jakość do 1080p, audiodeskrypcja na życzenie.
 - Edycja zakładek YouTube na telewizorze, w okienku na pulpicie i z telefonu.
 
 <img src="zrzuty/telefon.png" alt="Pilot w telefonie" width="260">

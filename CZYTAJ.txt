@@ -50,6 +50,7 @@ Ustawienia (F9), Sterowanie z telefonu: wlacz. Na ekranie pojawi sie adres i PIN
 Raz otworz Przygotowanie telewizji i przy telefonie kliknij Zezwol: bez tego zapora Windows moze blokowac telefon. PIN wpisuje sie raz na kazdym telefonie.
 
 Jakosc obrazu: Ustawienia (F9), Jakosc obrazu: Auto, 1080p, 720p, 576p, 480p albo 360p. Stala jakosc to najlepsza, jaka kanal ma do tej wysokosci.
+Audiodeskrypcja (lektor opisuje obraz): Ustawienia (F9). Domyslnie wylaczona, maja ja tylko niektore kanaly, np. TVP 1, Polsat i TV 4.
 Okno zamiast calego ekranu: F11 albo Ustawienia, Widok. Drugi raz wraca na caly ekran. Program pamieta wybor przy nastepnym uruchomieniu.
 Minimalizacja: Ustawienia, Minimalizuj. Powrot: ikona Brave na pasku zadan albo Alt+Tab. Dzwiek gra dalej.
 Zamykanie: Ustawienia, Zamknij program (dwa razy) albo Alt+F4.
