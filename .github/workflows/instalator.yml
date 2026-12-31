@@ -19,7 +19,7 @@ jobs:
       - name: Instalator
         shell: pwsh
         run: |
-          $w = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) } else { "0.0.$env:GITHUB_RUN_NUMBER" }
+          $w = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) } else { (Get-Content wersja.txt).Trim() }
           $i = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
           if (-not (Test-Path $i)) { choco install innosetup -y --no-progress }
           & $i "/DWERSJA=$w" instalator\Telewizja.iss; if ($LASTEXITCODE) { exit 1 }

@@ -1,12 +1,17 @@
 # Dziennik zmian
 
-**Aktualna wersja: 0.0.7** (2026-12-31, testowa)
+**Aktualna wersja: 0.0.8** (2026-12-31, testowa)
 
 - Strona programu: https://d4g.pl/filmy/smart-tv-z-laptopa/
 - Kod: https://github.com/dlg94/telewizja-mini-pc
 - Pobieranie: https://pliki.d4g.pl/udost/minipc/Telewizja-test.zip
 
-Numer wersji to numer budowania na GitHubie (0.0.N), taki sam jak w nazwie instalatora.
+Numer wersji jest w pliku `wersja.txt`. Z niego bierze go instalator i program, który sprawdza ten plik na GitHubie i informuje o nowszej wersji.
+
+## 0.0.8 (2026-12-31)
+- Numer wersji w Ustawieniach (F9), na końcu listy.
+- Informacja w programie, gdy na GitHubie jest nowsza wersja: napis na ekranie, czerwony przycisk Ustawienia i „Pobierz”, które otwiera stronę programu.
+- [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commits/main/aktualizacja.py)
 
 ## 0.0.7 (2026-12-31)
 - Poprawka: przy stałej jakości obrazu program sam włączał audiodeskrypcję, np. na TV 4, Polsacie i TVP 1.

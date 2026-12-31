@@ -90,7 +90,7 @@ jestem(); if (document.hidden) KARTY.postMessage('kto'); document.addEventListen
   .kaf.wyb { border-color:#fff; background:#2b303a; } .kaf b { display:block; font-size:38px; } .kaf span { display:block; font-size:24px; color:#bbb; margin-top:18px; }
   .kaf i { position:absolute; left:16px; top:10px; font:bold 24px Arial; color:#ffd54a; } .kaf.gra b { color:#ff6b75; }
   .wiersz { display:flex; align-items:center; font-size:32px; padding:10px 20px; border-radius:10px; width:1150px; } .wiersz.wyb { background:#5a1d24; }
-  #ust h1 { margin-bottom:20px; } #ust .wiersz { padding:3px 20px; } #ust .wiersz button { padding:11px 20px; } #ust .dol { margin-top:12px; }
+  #ust h1 { margin-bottom:20px; } #ust .wiersz { padding:3px 20px; } #ust .wiersz button { padding:8px 20px; } #ust .dol { margin-top:12px; }
   .wiersz span { flex:1; } .wiersz b { width:330px; text-align:center; } .wiersz button { min-width:70px; }
   #klawisze { position:absolute; right:70px; top:140px; width:500px; font-size:25px; line-height:1.36; color:#ccc; } #klawisze b { color:#ffd54a; } #telinfo { color:#fff; } #telinfo b { color:#ffd54a; }
   #wsparcie { position:absolute; right:70px; bottom:22px; width:610px; display:none; } #ust.on ~ #wsparcie.on { display:block; }
@@ -411,7 +411,19 @@ async function pokazUst(){ ukryj(); ukryjEpg(); zamknijOkna(); if (poNagr && !na
     {n:'Schowaj na pasek zadań', b:'Minimalizuj', f:()=>{ zamknijOkna(); minimalizuj(); }},
     skrotW('Skrót na pulpicie','pulpit'), skrotW('Skrót w menu Start','menu'), skrotW('Włączaj razem z Windows','autostart'),
     {n:'Logowanie, listy i ustawienia', b:'Usuń dane', f:usunDane}];
+  ustW.push(wersjaW); wezWersje();
   $('ust').classList.add('on'); rysujUst(); pokazWsparcie(); if (!skr) wezSkroty({}); }
+// ---- numer wersji i wiadomosc, ze na GitHubie jest nowsza ----
+let wer={};
+async function wezWersje(){ const byla=wer.wersja+'/'+wer.nowa; try { wer=await (await fetch('/wersja')).json(); } catch(e){ return; } if (byla!==wer.wersja+'/'+wer.nowa){ znakWersji(); if (ustOn()) rysujUst(); }
+  if (wer.nowa && sessionStorage.nowaWersja!==wer.nowa && kanaly.length && tryb==='gra' && !nagr && !wideo.paused && !osdEl.classList.contains('on') && !otwarty() && !epgOn() && !document.querySelector('.okno.on')){
+    sessionStorage.nowaWersja=wer.nowa; osd('Jest nowa wersja programu: '+wer.nowa,10000); osdEl.append(el('small','Masz '+wer.wersja+'. Szczegóły: Ustawienia (F9), Wersja programu')); } }
+function znakWersji(){ const b=[...$('pasek').children].find(b=>b.firstChild && /^Ustawienia/.test(b.firstChild.data||'')); if (b){ b.firstChild.data='Ustawienia'+(wer.nowa?' ●':''); b.style.background=wer.nowa?'#b0202a':''; } }
+setInterval(()=>wezWersje(), 20000);
+const wersjaW={ get n(){ return 'Wersja programu: '+(wer.wersja||'?')+(wer.nowa?'  ·  jest nowa '+wer.nowa:''); }, get b(){ return wer.nowa?'Pobierz':'Sprawdź'; },
+  f:()=>{ const post=(co)=>fetch('/wersja',{method:'POST',headers:{'X-TV':'1'},body:JSON.stringify(co)}).then(r=>{ if (!r.ok) throw 0; return r.json(); });
+    if (wer.nowa){ osd('Otwieram stronę programu w przeglądarce',4000); return post('strona').then(w=>{ if (!w.ok) throw 0; }).catch(()=>osd('Wejdź na d4g.pl/filmy/smart-tv-z-laptopa',8000)); }
+    osd('Sprawdzam...',0); post('sprawdz').then(w=>{ wer=w; znakWersji(); if (ustOn()) rysujUst(); osd(!w.ok?'Nie udało się sprawdzić. Spróbuj później':w.nowa?'Jest nowa wersja: '+w.nowa:'Masz najnowszą wersję',4000); }).catch(()=>osd('Nie udało się sprawdzić. Spróbuj później',4000)); } };
 let tel={}, pewny=0;
 setInterval(async()=>{ if (!ustOn() || !tel.wl) return; try { const w=await (await fetch('/telefon')).json(); if (w.pin!==tel.pin||w.adres!==tel.adres){ tel=w; rysujUst(); } } catch(e){} }, 3000);
 function zamknijProgram(){ if (Date.now()-pewny>4000){ pewny=Date.now(); osd('Jeszcze raz, żeby zamknąć program',4000); return; }
@@ -538,7 +550,7 @@ function klawiszOkna(k, powt){
     else if (k==='Enter'){ if (!powt) ulubiony(ulubWyb); } else if (k==='Delete'){ if (ulub[ulubWyb]){ ulub[ulubWyb]=null; zapiszUlub(); } } else return false;
     if (ulubOn()) rysujUlub(); return true; }
   return false; }
-function przyciski(){ const n=!!nagr; if ($('pasek').dataset.n===String(n)) return; $('pasek').dataset.n=n; $('pasek').replaceChildren(...(n ? [guzik('◀ Lista',pokazPowt,'Esc'), guzik('Telewizja',()=>graj(gra<0?0:gra),'F1'), guzik('Od początku',()=>doCzasu(0),'Home'), guzik('− 30 s',()=>skok(-30),'◀'), guzik('Pauza',()=>pauza(),'spacja'), guzik('+ 30 s',()=>skok(30),'▶'), guzik('+ 5 min',()=>skok(300)), guzik('Ciszej',()=>glos('down'),'▼'), guzik('Głośniej',()=>glos('up'),'▲'), guzik('Wycisz',()=>glos('mute'),'M'), ...NOWB, guzik('Ustawienia',pokazUst,'F9')] : [TERAZ, ...PASEK])); if (!n) rysujTeraz(); }
+function przyciski(){ const n=!!nagr; if ($('pasek').dataset.n===String(n)) return; $('pasek').dataset.n=n; $('pasek').replaceChildren(...(n ? [guzik('◀ Lista',pokazPowt,'Esc'), guzik('Telewizja',()=>graj(gra<0?0:gra),'F1'), guzik('Od początku',()=>doCzasu(0),'Home'), guzik('− 30 s',()=>skok(-30),'◀'), guzik('Pauza',()=>pauza(),'spacja'), guzik('+ 30 s',()=>skok(30),'▶'), guzik('+ 5 min',()=>skok(300)), guzik('Ciszej',()=>glos('down'),'▼'), guzik('Głośniej',()=>glos('up'),'▲'), guzik('Wycisz',()=>glos('mute'),'M'), ...NOWB, guzik('Ustawienia',pokazUst,'F9')] : [TERAZ, ...PASEK])); if (!n) rysujTeraz(); znakWersji(); }
 const NOWB=window.NOWOSCI ? [guzik('Nowości',()=>NOWOSCI.przelacz(),'F7')] : [];
 if (NOWB[0]) NOWOSCI.licznik(n=>{ NOWB[0].firstChild.data='Nowości'+(n?' '+n:''); NOWB[0].style.background=n?'#b0202a':''; });
 const TERAZ=el('div'); TERAZ.id='teraz';

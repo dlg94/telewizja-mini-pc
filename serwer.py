@@ -11,6 +11,7 @@ import queue
 import re
 import sys
 import requests
+import aktualizacja
 import cda
 import epg
 import filmy_yt
@@ -597,6 +598,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": True})
             return
 
+        if sciezka == "/wersja":
+            self._json(aktualizacja.STAN)
+            return
+
         if sciezka == "/program":
             cid = (parse_qs(p.query).get("id") or [None])[0]
             self._json(epg.plan(cid) if cid else epg.teraz())
@@ -745,7 +750,7 @@ class Handler(BaseHTTPRequestHandler):
             pliki.post(self, self.path[7:], tresc)
             return
         # naglowek X-TV: obca strona w przegladarce nie moze go wyslac, wiec nie zmieni ulubionych ani nie zamknie programu
-        if self.headers.get("X-TV") == "1" and self.path in ("/ulubione", "/konto", "/zamknij", "/usun-dane", "/skroty", "/minimalizuj", "/okno", "/telefon", "/yt/ustawienia", "/yt/sprawdz"):
+        if self.headers.get("X-TV") == "1" and self.path in ("/ulubione", "/konto", "/zamknij", "/usun-dane", "/skroty", "/minimalizuj", "/wersja", "/okno", "/telefon", "/yt/ustawienia", "/yt/sprawdz"):
             tresc = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 200000))
             if self.path == "/telefon":        # wlacznik sterowania z telefonu
                 try:
@@ -767,6 +772,15 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/konto":
                 konto(tresc == b"true")
                 self._json({"ok": True})
+                return
+            if self.path == "/wersja":         # "strona" otwiera strone programu, "sprawdz" pyta GitHuba od razu
+                if tresc == b'"strona"':
+                    ok = aktualizacja.otworz()
+                    if ok:
+                        okno.minimalizuj(BRAVE["pid"])
+                    self._json({"ok": ok})
+                else:
+                    self._json(aktualizacja.sprawdz())
                 return
             if self.path == "/minimalizuj":
                 self._json({"ok": okno.minimalizuj(BRAVE["pid"])})
@@ -902,6 +916,7 @@ def start():
     for f in (pilnuj_sesji, pilnuj_czasu, serwer.serve_forever):
         threading.Thread(target=f, daemon=True).start()
     yt.start()
+    aktualizacja.start()
     pilot.start(DANE, "http://127.0.0.1:%d" % PORT, yt.MAKS)
 
 

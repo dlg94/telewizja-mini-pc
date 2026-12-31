@@ -79,6 +79,7 @@ Połączenie z telefonem nie jest szyfrowane, dlatego używaj go tylko we własn
 - Logowanie, profil przeglądarki i ustawienia są tylko na Twoim komputerze, w folderze `%LOCALAPPDATA%\Telewizja\dane`. **Nie wysyłaj go nikomu.** Wszystko naraz usuwa F9, „Usuń dane”; Twoich filmów, muzyki i zdjęć to nie rusza.
 - Hasła do folderów sieciowych są zaszyfrowane kluczem Twojego konta Windows.
 - Program łączy się z WP Pilotem, YouTube, CDA, TVP i innymi stacjami z listy oraz z cdn.jsdelivr.net, skąd pobiera odtwarzacz.
+- Dwa razy dziennie sprawdza na GitHubie (plik `wersja.txt`), czy jest nowsza wersja. Tylko o niej informuje, sam niczego nie instaluje.
 - Po otwarciu ustawień wczytuje karuzelę ofert z api-allegro.d4g.pl.
 
 ## Wsparcie rozwoju (reklama)
@@ -97,6 +98,8 @@ W rogu ustawień są oferty Allegro z kodem QR. To **linki partnerskie**: kupuj�
 Dla Linuksa jest `uruchom-linux.sh`, ale **nie był testowany**.
 
 ## Aktualizacja
+
+Numer wersji jest w Ustawieniach (F9). Gdy pojawi się nowsza, program pokaże krótką informację, a przycisk „Pobierz” otworzy stronę programu.
 
 Zamknij program, pobierz nowszy ZIP i wypakuj go w miejsce starego. Logowanie, ulubione i ustawienia zostają.
 
