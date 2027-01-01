@@ -356,7 +356,9 @@ STAN = {"s": "{}"}
 # gra - na TV, tablet - na ekranie tabletu, stop - zatrzymane, brak - telewizor wylaczony,
 # yt - YouTube (karte przelacza dodatek tv-yt)
 TRYBY = ("gra", "tablet", "stop", "brak", "yt", "cda", "pliki")
-TRYB = {"v": "gra", "kanal": None}       # kanal: wybrany na panelu podczas YouTube
+TRYB = {"v": "gra", "kanal": None, "cicho": False}       # kanal: wybrany na panelu podczas YouTube
+POZA_TV = ("yt", "cda", "pliki")
+# cicho: telewizja byla zatrzymana albo na pauzie, zanim otwarto YouTube, CDA lub Pliki; powrot nie wlacza wtedy kanalu
 CZAS = wylacznik.Wylacznik()
 SLUCHACZE = set()              # otwarte strony (TV) czekajace na polecenia
 BLOKADA_GLOSU = threading.Lock()
@@ -383,9 +385,24 @@ def rozeslij(obj):
         q.put(obj)
 
 
-def zmien_tryb(v, powod=None):
+def tv_stoi():
+    try:
+        s = json.loads(STAN["s"])
+    except ValueError:
+        return False
+    return TRYB["v"] == "stop" or TRYB["v"] in ("gra", "tablet") and bool(s.get("wstrz"))
+
+
+def zmien_tryb(v, powod=None, jawnie=False):
+    """jawnie: ktos wybral kanal, a nie tylko wrocil do telewizji"""
+    if v in POZA_TV and TRYB["v"] not in POZA_TV:
+        TRYB["cicho"] = tv_stoi()
+    elif v == "gra" and TRYB["v"] in POZA_TV and TRYB["cicho"] and not jawnie:
+        v = "stop"
     if v in TRYBY and v != TRYB["v"]:
         TRYB["v"] = v
+        if v not in POZA_TV:
+            TRYB["cicho"] = False
         rozeslij({"c": "tryb", "v": v, "powod": powod})
         if v != "pliki":
             pliki.stop()
@@ -599,7 +616,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if sciezka == "/" and p.query == "start":      # tak otwiera sie program
             v = co_na_start()
-            zmien_tryb({"tv": "gra", "ytcaly": "yt"}.get(v, v))
+            zmien_tryb({"tv": "gra", "ytcaly": "yt"}.get(v, v), jawnie=True)
             dane = b"" if STARTY[v] else START_YT.encode("utf-8")
             self.send_response(302 if STARTY[v] else 200)
             if STARTY[v]:
@@ -699,7 +716,7 @@ class Handler(BaseHTTPRequestHandler):
             elif TRYB["v"] in ("yt", "cda", "pliki") and c not in ("pauza", "klawisz"):     # z YouTube i CDA wracamy do telewizji
                 if c == "graj":
                     TRYB["kanal"] = v
-                zmien_tryb("gra")
+                zmien_tryb("gra", jawnie=c in ("graj", "skocz"))
             else:
                 rozeslij({"c": c, "v": v})
             self._json({"ok": bool(SLUCHACZE)})
@@ -713,7 +730,9 @@ class Handler(BaseHTTPRequestHandler):
         if sciezka == "/tryb":
             q = parse_qs(p.query)
             if "v" in q:
-                aktywnosc(); zmien_tryb(q["v"][0])
+                aktywnosc()
+                if "powrot" not in q or TRYB["v"] != "stop":      # dodatek ustawil juz tryb, strona tylko go potwierdza
+                    zmien_tryb(q["v"][0])
             w = {"tryb": TRYB["v"]}
             if "start" in q:              # strona TV wlasnie sie wczytala
                 w["kanal"], TRYB["kanal"] = TRYB["kanal"], None

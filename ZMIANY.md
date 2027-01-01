@@ -8,6 +8,12 @@
 
 Numer wersji jest w pliku `wersja.txt`. Z niego bierze go instalator i program, który sprawdza ten plik na GitHubie i informuje o nowszej wersji.
 
+## Następna wersja (jeszcze bez wydania)
+- Poprawka: gdy telewizja stoi albo jest na pauzie, powrót z „Plików”, YouTube, CDA oraz „Filmów i powtórek” nie włącza już kanału. Włącza go spacja albo wybór kanału.
+- Kanał na pauzie nie łączy się sam od nowa po zerwaniu połączenia.
+- Zatrzymany kanał można włączyć ponownie z listy i z programu TV.
+- [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commits/main/strona.html)
+
 ## 0.0.13 (2027-01-01)
 - Pliki (F8): sortowanie po nazwie A–Z i Z–A oraz od największych i od najmniejszych. Przycisk u góry albo klawisz S.
 - Pliki: widok „Długie nazwy”, lista zamiast kafelków, w której mieści się cała nazwa pliku. Przycisk albo klawisz N.

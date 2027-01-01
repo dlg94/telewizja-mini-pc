@@ -196,7 +196,7 @@ function zaznacz(i){
   [...lista.children].forEach((e,n)=>{ e.classList.toggle('wyb',n===wyb); e.classList.toggle('gra',n===gra); });
   lista.children[wyb].scrollIntoView({block:'center'}); pokazPlan(wyb);
 }
-function pokaz(){ zamknijOkna(); if (poNagr && !nagr) graj(gra<0?0:gra); panel.classList.add('on'); zaznacz(gra>=0?gra:0); budz(); }
+function pokaz(){ zamknijOkna(); if (poNagr && !nagr) wrocTv(); panel.classList.add('on'); zaznacz(gra>=0?gra:0); budz(); }
 function ukryj(){ panel.classList.remove('on'); clearTimeout(tPanel); }
 function budz(){ clearTimeout(tPanel); tPanel=setTimeout(()=>{ if (gra>=0) ukryj(); }, 15000); }
 
@@ -205,7 +205,7 @@ const EPG_W=10, EPG_OKNO=10800, EPG_X=340, EPG_SZ=1500;
 let epgWyb=0, epgOd=0, epgDane={}, epgNr=0, tEpg;
 const epgOn = () => $('epg').classList.contains('on');
 const polgodz = () => Math.floor(Date.now()/1800000)*1800;
-function pokazEpg(){ ukryj(); zamknijOkna(); if (poNagr && !nagr) graj(gra<0?0:gra); epgWyb=Math.max(0,gra); epgOd=polgodz(); epgDane={}; $('epg').classList.add('on'); rysujEpg(); wezEpg(); }
+function pokazEpg(){ ukryj(); zamknijOkna(); if (poNagr && !nagr) wrocTv(); epgWyb=Math.max(0,gra); epgOd=polgodz(); epgDane={}; $('epg').classList.add('on'); rysujEpg(); wezEpg(); }
 function ukryjEpg(){ $('epg').classList.remove('on'); clearTimeout(tEpg); }
 async function wezEpg(){ const nr=++epgNr;
   try { const d=await (await fetch('/siatka?od='+epgOd)).json(); if (nr===epgNr){ epgDane=d; rysujEpg(); } } catch(e){} }
@@ -220,7 +220,7 @@ function rysujEpg(){
   const pierwszy=Math.max(0, Math.min(kanaly.length-EPG_W, epgWyb-EPG_W/2));
   for (let i=pierwszy; i<Math.min(kanaly.length,pierwszy+EPG_W); i++){
     const w=el('div',null,'w'+(i===epgWyb?' wyb':'')+(i===gra?' gra':'')), n=el('div',null,'n');
-    n.append(el('b',i+1), kanaly[i].name); w.append(n); w.onclick=()=>{ ukryjEpg(); if (i!==gra || bledy || nagr) graj(i); };
+    n.append(el('b',i+1), kanaly[i].name); w.append(n); w.onclick=()=>{ ukryjEpg(); if (i!==gra || bledy || nagr || wstrz || !wolno()) graj(i); };
     const p=(epgDane[kanaly[i].id]||[]).filter(q=>q[0]<epgOd+EPG_OKNO && q[1]>epgOd);
     p.forEach(q=>{ const a=Math.max(q[0],epgOd), b=Math.min(q[1],epgOd+EPG_OKNO), d=el('div',q[2],'p'+(q[0]<=teraz && q[1]>teraz?' teraz':''));
       d.style.left=x(a)+'px'; d.style.width=Math.max(4,x(b)-x(a)-4)+'px'; d.append(el('small',godz(q[0])+'–'+godz(q[1])+(q[3]?'  '+q[3]:''))); w.append(d); });
@@ -237,7 +237,7 @@ function klawiszEpg(k, powt){
   else if (k==='PageUp'){ epgWyb=Math.max(0,epgWyb-EPG_W); rysujEpg(); }
   else if (k==='PageDown'){ epgWyb=Math.min(n-1,epgWyb+EPG_W); rysujEpg(); }
   else if (k==='ArrowLeft') czasEpg(-1); else if (k==='ArrowRight') czasEpg(1);
-  else if (k==='Enter'){ if (!powt){ ukryjEpg(); if (epgWyb!==gra || bledy || nagr) graj(epgWyb); } }
+  else if (k==='Enter'){ if (!powt){ ukryjEpg(); if (epgWyb!==gra || bledy || nagr || wstrz || !wolno()) graj(epgWyb); } }
   else if (['Escape','Backspace','GoBack','BrowserBack'].includes(k)) ukryjEpg();
   else return false;
   return true;
@@ -246,7 +246,7 @@ function klawiszEpg(k, powt){
 async function ulubiony(nr){
   try { const id=(await (await fetch('/ulubione')).json())[nr], i=kanaly.findIndex(c=>String(c.id)===id);
     if (i<0) return osd('Pusty kafelek');
-    ukryj(); ukryjEpg(); zamknijOkna(); if (i!==gra || bledy || poNagr) graj(i); else osdKanal(i);
+    ukryj(); ukryjEpg(); zamknijOkna(); if (i!==gra || bledy || poNagr || wstrz || !wolno()) graj(i); else osdKanal(i);
   } catch(e){} }
 
 let wprost=false;      // kanal z internetu (darmowe.json): prosto ze stacji, bez posrednika do WP
@@ -281,14 +281,19 @@ function pokazLogowanie(v){
 }
 // ---- telewizor wylaczony / stop / ogladanie na tablecie (trybem zarzadza panel) ----
 let tryb='gra', trybNr=0;
+// wstrz: kanal stoi na pauzie; cisza: telewizja stala, zanim wlaczono film, wiec po filmie kanal nie rusza sam
+let wstrz=false, cisza=false;
+const STOI='Zatrzymano. Spacja włącza kanał';
+function wrocTv(){ if (!cisza && !(nagr && nagr.gotowe && wideo.paused && !wideo.ended)) return graj(gra<0?0:gra);
+  koniecNagr(); ++proba; clearTimeout(tPonow); player.unload().catch(()=>{}); fetch('/powtorki/stop').catch(()=>{}); cisza=wstrz=wvCzeka=false; tryb='stop'; trybNr++; fetch('/tryb?v=stop').catch(()=>{}); osd(STOI,0); setTimeout(stan,150); }
 const wolno = () => tryb==='gra' || tryb==='tablet';
 function stosujTryb(t, powod){
   if (!t || t===tryb) return;
   const grala=wolno(); tryb=t; trybNr++;
-  if (!wolno()){
+  if (!wolno()){ cisza=wstrz=false;
     koniecNagr(); $('powt').classList.remove('on');
     ++proba; cel=-1; clearTimeout(tZmiana); clearTimeout(tPonow); player.unload().catch(()=>{});
-    ukryj(); ukryjEpg(); osd(t==='yt' ? 'YouTube...' : t==='cda' ? 'CDA...' : t==='pliki' ? 'Pliki...' : powod || 'Zatrzymano', t==='brak' ? 2000 : 0);
+    ukryj(); ukryjEpg(); osd(t==='yt' ? 'YouTube...' : t==='cda' ? 'CDA...' : t==='pliki' ? 'Pliki...' : powod || (t==='stop' ? STOI : 'Zatrzymano'), t==='brak' ? 2000 : 0);
   } else if (!grala) graj(gra<0?0:gra);
   if (t==='yt'||t==='pliki') location.replace('/'+t);
   setTimeout(stan, 150);
@@ -308,6 +313,7 @@ let tZacina;      // gdy lacze nie nadaza za stala jakoscia, ten kanal gra dalej
 function zacina(e){ clearTimeout(tZacina); if (e.buffering && jakosc() && wideo.currentTime>0 && !wideo.paused) tZacina=setTimeout(()=>{ player.configure({abr:{enabled:true}}); osd('Internet nie nadąża za '+jakosc()+'p, dobieram jakość sam',4000); }, 8000); }
 function koniecNagr(){ zapamietaj(); nagr=null; poNagr=false; celS=null; clearTimeout(tSkok); $('postep').classList.remove('on'); przyciski(); }
 async function graj(i){
+  if (wstrz) setTimeout(stan,50); cisza=wstrz=false;
   clearTimeout(tZmiana); clearTimeout(tPonow); koniecNagr(); wvCzeka=false;
   if (!wolno()){
     gra=i; localStorage.kanal=kanaly[i].id;
@@ -341,6 +347,7 @@ function opisWv(co, tn, ms){ fetch('/widevine').then(r=>r.json()).catch(()=>({})
   osd(co+(w.wl ? ' wymaga Widevine. Brave właśnie je pobiera, zwykle trwa to do kilku minut. '+(ms?'Spróbuj za chwilę':'Kanał włączy się sam') : ' wymaga Widevine, a w Brave jest ono wyłączone. Zamknij program (F9) i otwórz „Przygotowanie telewizji”, krok 2'), ms); }); }
 function blad(k){
   if (nagr) return bladNagr(k);
+  if (wstrz){ ++proba; player.unload().catch(()=>{}); return; }      // na pauzie nie laczy sie sam, spacja wlaczy kanal od nowa
   if (wvBlad(k)){ if (wvJest) return location.reload(); bledy=5; wvCzeka=true; const nr=proba; return opisWv(nazwa(gra), ()=>nr===proba && bezWv, 0); }
   if (++bledy>4){ osd(nazwa(gra)+': nie działa ('+k+')', 0); return; }
   osd(nazwa(gra)+': ponawiam... ('+k+')', 0);
@@ -389,7 +396,7 @@ function gwiazdka(i){ const id=String(kanaly[i].id), n=ulub.indexOf(id);
   if (n>=0){ ulub[n]=null; osd(kanaly[i].name+': usunięty z ulubionych'); }
   else { let w=0; while (w<12 && ulub[w]) w++; if (w>11) return osd('Jest już 12 ulubionych. Najpierw usuń któryś'); while (ulub.length<w) ulub.push(null); ulub[w]=id; osd(kanaly[i].name+': ulubiony, klawisz '+LIT[w]); }
   zapiszUlub(); }
-function pokazUlub(){ ukryj(); ukryjEpg(); zamknijOkna(); if (poNagr && !nagr) graj(gra<0?0:gra); $('ulub').classList.add('on'); rysujUlub(); }
+function pokazUlub(){ ukryj(); ukryjEpg(); zamknijOkna(); if (poNagr && !nagr) wrocTv(); $('ulub').classList.add('on'); rysujUlub(); }
 function rysujUlub(){ const k=el('div'); k.id='kafle';
   for (let n=0;n<12;n++){ const i=kanaly.findIndex(c=>String(c.id)===ulub[n]), d=el('div',null,'kaf'+(n===ulubWyb?' wyb':'')+(i>=0&&i===gra?' gra':'')); d.append(el('i',LIT[n]));
     if (i>=0){ const t=(program[kanaly[i].id]||[])[0]; d.append(el('b',kanaly[i].name)); if (t){ const u=el('u'); u.style.width=ileMinelo(t); d.append(el('span',t[2]+'  '+godz(t[0])+'–'+godz(t[1])), u); } } else d.append(el('span','puste'));
@@ -398,7 +405,7 @@ function rysujUlub(){ const k=el('div'); k.id='kafle';
   $('ulub').replaceChildren(el('h1','Ulubione'), x, k, el('div','Strzałki i Enter albo klawisz z literą. Delete usuwa. Dodawanie: lista kanałów, gwiazdka przy nazwie lub klawisz +','dol')); }
 let ustWyb=0, ustW=[], tJak, naStart='tv';
 const STARTY=[['tv','telewizja'],['yt','zakładki YouTube'],['ytcaly','cały YouTube'],['cda','CDA'],['pliki','pliki']];
-async function pokazUst(){ ukryj(); ukryjEpg(); zamknijOkna(); if (poNagr && !nagr) graj(gra<0?0:gra); let h=0; try { tel=await (await fetch('/telefon')).json(); h=(await (await fetch('/wylacznik')).json()).h; naStart=await (await fetch('/start')).json(); } catch(e){}
+async function pokazUst(){ ukryj(); ukryjEpg(); zamknijOkna(); if (poNagr && !nagr) wrocTv(); let h=0; try { tel=await (await fetch('/telefon')).json(); h=(await (await fetch('/wylacznik')).json()).h; naStart=await (await fetch('/start')).json(); } catch(e){}
   const G=[0,1,2,3,4,6,8], ob=(co,o)=>fetch('/obraz?co='+co+'&d='+(o>0?'%2B':'-')).then(r=>r.json()).then(w=>{ obr=w; rysujUst(); });
   ustW=[
     {n:'Jakość obrazu', w:()=>(jakosc()?jakosc()+'p':'Auto')+(wideo.videoHeight?' (teraz '+wideo.videoHeight+'p)':''), f:o=>{ const n=JAKOSCI.length; localStorage.jakosc=JAKOSCI[(Math.max(0,JAKOSCI.indexOf(jakosc()))+(o||1)+n)%n]; clearTimeout(tJak); tJak=setTimeout(()=>wybierzJakosc(true),700); rysujUst(); }},
@@ -460,10 +467,10 @@ function zapamietaj(){ const r=nagr && nagr.gotowe && zakres(); if (!r) return;
   localStorage.powtPoz=JSON.stringify(p); }
 setInterval(zapamietaj, 10000);
 function pokazPowt(){ ukryj(); ukryjEpg(); zamknijOkna();
-  if (nagr){ zapamietaj(); nagr=null; poNagr=true; ++proba; clearTimeout(tSkok); celS=null; $('postep').classList.remove('on'); osdEl.classList.remove('on'); player.unload().catch(()=>{}); fetch('/powtorki/stop').catch(()=>{}); setTimeout(stan,150); przyciski(); }
+  if (nagr){ if (nagr.gotowe && wideo.paused && !wideo.ended) cisza=true; zapamietaj(); nagr=null; poNagr=true; ++proba; clearTimeout(tSkok); celS=null; $('postep').classList.remove('on'); osdEl.classList.remove('on'); player.unload().catch(()=>{}); fetch('/powtorki/stop').catch(()=>{}); setTimeout(stan,150); przyciski(); }
   osdEl.classList.remove('on'); $('powt').classList.add('on'); rysujPowt(); wezPowt(); }
 function zamknijPowt(){ if (pwGrupa){ const t=pwGrupa; pwGrupa=null; rysujPowt(); pwWyb=Math.max(0,pwPoz.findIndex(p=>p.t===t)); zaznPowt(); return; }
-  zamknijOkna(); if (poNagr) graj(gra<0?0:gra); }
+  zamknijOkna(); if (poNagr) wrocTv(); }
 async function wezPowt(){ clearTimeout(tPw);
   try { const w=await (await fetch('/powtorki')).json(), nowe=w.kiedy!==pw.kiedy||w.laduje!==pw.laduje||w.blad!==pw.blad||w.poz.length!==pw.poz.length; pw=w; if (powtOn() && nowe) rysujPowt(true); } catch(e){}
   if (powtOn()) tPw=setTimeout(wezPowt, pw.laduje ? 1500 : 60000); }
@@ -494,6 +501,7 @@ function zaznPowt(){ const k=$('pwKafle'), q=pwPoz[pwWyb]; $('pwZak').classList.
 function wejdzPowt(){ const q=pwPoz[pwWyb]; if (!q) return; if (q.ile>1 && pwZak!=='film'){ pwGrupa=q.t; pwWyb=0; rysujPowt(); } else grajNagr(q); }
 async function grajNagr(q, odCzasu){
   clearTimeout(tZmiana); clearTimeout(tPonow); clearTimeout(tSkok); cel=-1; celS=null; zapamietaj(); if (odCzasu==null) bledyN=0;
+  if (!poNagr) cisza=!wolno()||wstrz; wstrz=false;
   if (!wolno()){ tryb='gra'; trybNr++; fetch('/tryb?v=gra').catch(()=>{}); }
   const nr=++proba, n=nagr={id:q.id, q, gotowe:false}; poNagr=true; zamknijOkna(); ukryj(); ukryjEpg(); przyciski(); osd(q.t+' ...', 0);
   try {
@@ -536,7 +544,7 @@ function klawiszNagr(k, powt){
   else if (k==='Home'){ if (!powt) doCzasu(0); }
   else if (k==='Enter'||k===' '||k==='MediaPlayPause'){ if (!powt) pauza(); }
   else if (['Escape','Backspace','GoBack','BrowserBack','F5'].includes(k)){ if (!powt) pokazPowt(); }
-  else if (k==='F1'||k==='Tab'){ if (!powt) graj(gra<0?0:gra); }
+  else if (k==='F1'||k==='Tab'){ if (!powt) wrocTv(); }
   else return false;
   return true; }
 // zwraca true, gdy otwarte okno samo obsluzylo klawisz
@@ -553,7 +561,7 @@ function klawiszOkna(k, powt){
     else if (k==='Enter'){ if (!powt) ulubiony(ulubWyb); } else if (k==='Delete'){ if (ulub[ulubWyb]){ ulub[ulubWyb]=null; zapiszUlub(); } } else return false;
     if (ulubOn()) rysujUlub(); return true; }
   return false; }
-function przyciski(){ const n=!!nagr; if ($('pasek').dataset.n===String(n)) return; $('pasek').dataset.n=n; $('pasek').replaceChildren(...(n ? [guzik('◀ Lista',pokazPowt,'Esc'), guzik('Telewizja',()=>graj(gra<0?0:gra),'F1'), guzik('Od początku',()=>doCzasu(0),'Home'), guzik('− 30 s',()=>skok(-30),'◀'), guzik('Pauza',()=>pauza(),'spacja'), guzik('+ 30 s',()=>skok(30),'▶'), guzik('+ 5 min',()=>skok(300)), guzik('Ciszej',()=>glos('down'),'▼'), guzik('Głośniej',()=>glos('up'),'▲'), guzik('Wycisz',()=>glos('mute'),'M'), ...NOWB, guzik('Ustawienia',pokazUst,'F9')] : [TERAZ, ...PASEK])); if (!n) rysujTeraz(); znakWersji(); }
+function przyciski(){ const n=!!nagr; if ($('pasek').dataset.n===String(n)) return; $('pasek').dataset.n=n; $('pasek').replaceChildren(...(n ? [guzik('◀ Lista',pokazPowt,'Esc'), guzik('Telewizja',()=>wrocTv(),'F1'), guzik('Od początku',()=>doCzasu(0),'Home'), guzik('− 30 s',()=>skok(-30),'◀'), guzik('Pauza',()=>pauza(),'spacja'), guzik('+ 30 s',()=>skok(30),'▶'), guzik('+ 5 min',()=>skok(300)), guzik('Ciszej',()=>glos('down'),'▼'), guzik('Głośniej',()=>glos('up'),'▲'), guzik('Wycisz',()=>glos('mute'),'M'), ...NOWB, guzik('Ustawienia',pokazUst,'F9')] : [TERAZ, ...PASEK])); if (!n) rysujTeraz(); znakWersji(); }
 const NOWB=window.NOWOSCI ? [guzik('Nowości',()=>NOWOSCI.przelacz(),'F7')] : [];
 if (NOWB[0]) NOWOSCI.licznik(n=>{ NOWB[0].firstChild.data='Nowości'+(n?' '+n:''); NOWB[0].style.background=n?'#b0202a':''; });
 const TERAZ=el('div'); TERAZ.id='teraz';
@@ -565,7 +573,7 @@ let kolko=0;
 addEventListener('wheel', e => { akt(); if (e.ctrlKey){ e.preventDefault(); return; } if (powtOn()) return; if (otwarty()){ budz(); return; }
   if (Date.now()-kolko<70) return; kolko=Date.now(); const d=e.deltaY>0?1:-1;
   if (epgOn()){ epgWyb=Math.max(0,Math.min(kanaly.length-1,epgWyb+d*3)); rysujEpg(); } else if (!ulubOn() && !ustOn()) glos(d>0?'down':'up'); }, {passive:false});
-function pauza(){ if (tryb==='stop') return graj(gra<0?0:gra); if (!wolno()) return; if (wideo.paused){ wideo.play(); osd('▶'); postep(); } else { wideo.pause(); osd('❚❚', 0); postep(0); } }
+function pauza(){ if (tryb==='stop') return graj(gra<0?0:gra); if (!wolno()) return; if (wideo.paused){ if (!nagr && !player.getAssetUri()) return graj(gra<0?0:gra); wstrz=false; wideo.play(); osd('▶'); postep(); } else { wideo.pause(); wstrz=!nagr; osd('❚❚', 0); postep(0); } setTimeout(stan,50); }
 
 let aktOst=0;
 function akt(){ if (Date.now()-aktOst>1000){ aktOst=Date.now(); fetch('/akt').catch(()=>{}); } }   // wylacznik czasowy
@@ -600,7 +608,7 @@ addEventListener('keydown', e => {
   else if (k==='PageDown')  o ? zaznacz(Math.min(kanaly.length-1,wyb+8)) : skocz(-1);
   else if (k==='ChannelUp' || k==='MediaTrackNext') skocz(1);
   else if (k==='ChannelDown' || k==='MediaTrackPrevious') skocz(-1);
-  else if (k==='Enter' || k==='Select'){ if (!e.repeat){ if (o){ ukryj(); if (wyb!==gra || bledy || nagr) graj(wyb); } else pokaz(); } }
+  else if (k==='Enter' || k==='Select'){ if (!e.repeat){ if (o){ ukryj(); if (wyb!==gra || bledy || nagr || wstrz || !wolno()) graj(wyb); } else pokaz(); } }
   else if (k==='AudioVolumeUp' || (k==='ArrowRight' && !o)) glos('up');
   else if (k==='AudioVolumeDown' || (k==='ArrowLeft' && !o)) glos('down');
   else if (k==='AudioVolumeMute') glos('mute');
@@ -621,7 +629,7 @@ addEventListener('mousemove', e => { document.body.classList.remove('cicho'); co
 // pomiar plynnosci do odczytu przez SSH
 function stan(){ const q=wideo.getVideoPlaybackQuality(), nr=trybNr;
   fetch('/stan?s='+encodeURIComponent(JSON.stringify({kanal:nagr?nagr.q.t:gra>=0?kanaly[gra].name:'', id:gra>=0&&!nagr?kanaly[gra].id:null, klatki:q.totalVideoFrames,
-    zgubione:q.droppedVideoFrames, wys:wideo.videoHeight, pauza:wideo.paused, panel:otwarty(), epg:epgOn(), epgWyb, wyb,
+    zgubione:q.droppedVideoFrames, wys:wideo.videoHeight, pauza:wideo.paused, wstrz, panel:otwarty(), epg:epgOn(), epgWyb, wyb,
     bufor: wideo.buffered.length ? +(wideo.buffered.end(wideo.buffered.length-1)-wideo.currentTime).toFixed(1) : 0,
     osd: osdEl.classList.contains('on')?osdEl.textContent:''})))
     .then(r=>r.json()).then(w=>{ if (window.shaka) pokazLogowanie(w.logowanie); if (nr===trybNr && player && kanaly.length) stosujTryb(w.tryb); }).catch(()=>{}); }
@@ -674,13 +682,13 @@ polacz();
   const s=decodeURIComponent(location.hash.slice(1)).toLowerCase();
   let i=s ? kanaly.findIndex(c=>c.name.toLowerCase().includes(s)) : -1;
   if (i<0) i=kanaly.findIndex(c=>String(c.id)===localStorage.kanal);
-  if (location.search==='?tv'){ await fetch('/tryb?v=gra').catch(()=>{}); history.replaceState(0,'','/'); }
-  try { const w=await (await fetch('/tryb?start=1')).json(), n=kanaly.findIndex(c=>String(c.id)===w.kanal); tryb=w.tryb==='cda' ? 'gra' : w.tryb||'gra'; if (tryb!==w.tryb && w.tryb) fetch('/tryb?v=gra'); if (n>=0) i=n; } catch(e){}
+  if (location.search==='?tv'){ await fetch('/tryb?v=gra&powrot=1').catch(()=>{}); history.replaceState(0,'','/'); }
+  try { const w=await (await fetch('/tryb?start=1')).json(), n=kanaly.findIndex(c=>String(c.id)===w.kanal); tryb=w.tryb==='cda' ? (await (await fetch('/tryb?v=gra')).json()).tryb : w.tryb||'gra'; if (n>=0) i=n; } catch(e){}
   if (tryb==='yt'||tryb==='pliki') return location.replace('/'+tryb);
-  gra=i<0?0:i;
+  gra=i<0?0:i; stan();
   let poWv=null; try { poWv=JSON.parse(sessionStorage.nagrPoWv||'null'); } catch(e){} delete sessionStorage.nagrPoWv;
   if (poWv) return grajNagr(poWv);
-  if (wolno()) graj(gra); else osd('Zatrzymano', tryb==='stop' ? 0 : 2000);
+  if (wolno()) graj(gra); else osd(tryb==='stop' ? STOI : 'Zatrzymano', tryb==='stop' ? 0 : 2000);
 })().catch(e => osd('Błąd startu: '+e, 0));
 </script>
 </body>
