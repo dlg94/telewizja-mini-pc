@@ -21,6 +21,9 @@ jestem(); if (document.hidden) KARTY.postMessage('kto'); document.addEventListen
   .f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .f svg{width:96px;height:96px;fill:none;stroke:#ffd54a;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
   .f p{margin:8px 10px 0;font-size:22px;line-height:1.2;max-height:53px;overflow:hidden;overflow-wrap:anywhere} .f small{font-size:18px;color:#aab}
   .f .m{position:absolute;left:0;bottom:0;height:7px;background:#e5383b}
+  #siatka.dl{grid-template-columns:1fr;gap:8px} .dl .f{height:88px;display:flex;align-items:center;text-align:left} .dl .f .o{width:130px;height:78px;flex:none} .dl .f svg{width:52px;height:52px}
+  .dl .f p{flex:1;margin:0 20px;font-size:27px;line-height:1.25;max-height:68px} .dl .f small{font-size:24px;margin-right:20px;white-space:nowrap}
+  #sort{position:absolute;top:90px;background:#1c1f26;border:2px solid #444;border-radius:12px;padding:10px;display:none;z-index:5} #sort.on{display:block} #sort button{display:block;width:380px;text-align:left;margin:6px;border:4px solid transparent} #sort .fok{border-color:#fff;background:#b0202a}
   #info{position:absolute;left:0;right:0;top:300px;text-align:center;font-size:34px;line-height:1.6;padding:0 160px;color:#c8ccd4;white-space:pre-line}
   #pomoc{position:absolute;left:20px;right:20px;bottom:16px;font-size:24px;color:#9aa;white-space:pre;overflow:hidden}
   #foto{position:fixed;inset:0;background:#000;display:none} #foto.on{display:block} #foto img{width:100%;height:100%;object-fit:contain}
@@ -35,9 +38,9 @@ jestem(); if (document.hidden) KARTY.postMessage('kto'); document.addEventListen
   #pyt button{font-size:32px;margin:34px 14px 0;border:5px solid transparent} #pyt .fok{border-color:#fff;background:#b0202a}
   #osd{position:fixed;left:0;right:0;top:9%;margin:auto;width:fit-content;max-width:86%;background:#000c;padding:16px 28px;border-radius:12px;font-size:32px;display:none;z-index:9} #osd.on{display:block}
 </style></head><body>
-<div id="nak"><div id="gora"><div id="tyt"></div><button id="gor" tabindex="-1">▲</button><button id="dol" tabindex="-1">▼</button><button id="wst" tabindex="-1">◀ Wstecz</button><button id="tv" tabindex="-1">Telewizja</button></div>
+<div id="nak"><div id="gora"><div id="tyt"></div><button id="sor" tabindex="-1"></button><button id="dlu" tabindex="-1"></button><button id="gor" tabindex="-1">▲</button><button id="dol" tabindex="-1">▼</button><button id="wst" tabindex="-1">◀ Wstecz</button><button id="tv" tabindex="-1">Telewizja</button></div>
 <div id="okno"><div id="siatka"></div></div><div id="info"></div><div id="pomoc"></div>
-<div id="graj"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><b id="gt"></b><span id="gk"></span><div id="pas"><i></i></div><span id="gc"></span></div>
+<div id="sort"></div><div id="graj"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><b id="gt"></b><span id="gk"></span><div id="pas"><i></i></div><span id="gc"></span></div>
 <div id="pyt"><div><span></span><br><button tabindex="-1"></button><button tabindex="-1">Od początku</button></div></div>
 <div id="form"><form autocomplete="off"><h2>Folder z innego komputera albo dysku sieciowego</h2><label>Adres<input name="adres" placeholder="\\192.168.1.10\Filmy" spellcheck="false"></label><label>Nazwa na ekranie (niekoniecznie)<input name="nazwa" maxlength="40"></label>
 <label>Login na tamtym komputerze (puste, jeśli niepotrzebny)<input name="user" spellcheck="false"></label><label>Hasło<input name="haslo" type="password" autocomplete="new-password"></label><p></p><button type="submit">Połącz i zapisz</button><button type="button">Anuluj</button></form></div></div>
@@ -45,7 +48,9 @@ jestem(); if (document.hidden) KARTY.postMessage('kto'); document.addEventListen
 <div id="foto"><img alt=""><div id="fopis"></div></div><div id="osd"></div>
 <script src="/nowosci.js"></script>
 <script>
-const $=i=>document.getElementById(i), KOL=6, IK={f:'<path d="M3 6h6l2 2h10v11H3z"/>',v:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',a:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+let KOL=6, WYS=296, sort=localStorage.plikiSort||'', dlugie=localStorage.plikiDlugie==='1', menu=null;
+const SORT=[['','Nazwa A–Z'],['za','Nazwa Z–A'],['duze','Największe'],['male','Najmniejsze']];
+const $=i=>document.getElementById(i), IK={f:'<path d="M3 6h6l2 2h10v11H3z"/>',v:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',a:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   z:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17l5-4 3 2 4-4 4 4"/>',u:'<rect x="7" y="9" width="10" height="12" rx="2"/><path d="M9 9V3h6v6M11 5.5h.1M13 5.5h.1"/>',d:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 14h18M17 16.2h.1"/>',p:'<path d="M12 5v14M5 12h14"/>',s:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>'};
 let zr=null, sc=[], poz=[], w=0, ile=0, fok=null, gdzie={}, info='', nr=0, s=null, f0=null, auto=0, pyt=null, obr={szer:0,wys:0,nak:3}, tO, tM, tA, tF, tS, tL, akt=0, tWyj=0, gl={v:70,cisza:false}, vlcGra=false, form=false, usun='';
 try { const p=JSON.parse(sessionStorage.pliki||'null'); if (p){ zr=p.zr; sc=p.sc; gdzie=p.gdzie; } } catch(e){}
@@ -63,17 +68,26 @@ const ikona=k=>{ const x=document.createElementNS('http://www.w3.org/2000/svg','
 async function wczytaj(cicho){ const ja=++nr; clearTimeout(tL); if (!cicho){ poz=[]; info='Wczytuję...'; rysuj(); }
   if (!zr){ const o=await api('/pliki/zrodla'); if (ja!==nr) return; const n=o?[...o,{id:'+',n:'Dodaj folder z sieci',op:'inny komputer albo NAS',k:'p'}]:[], stare=JSON.stringify(poz); poz=n; info=o?'':'Program nie odpowiada';
     if (!cicho||JSON.stringify(poz)!==stare) rysuj(); tL=setTimeout(()=>s||pyt||form||f0!==null?0:wczytaj(true),3000); return; }
-  const o=await api('/pliki/lista?'+q({z:zr,p:sc.join('/')})); if (ja!==nr) return;
+  const o=await api('/pliki/lista?'+q({z:zr,p:sc.join('/'),s:sort})); if (ja!==nr) return;
   if (!o||o.blad){ poz=[]; info=(o?o.blad:'Program nie odpowiada')+'\n\nWstecz wraca do listy dysków'; }
   else { poz=o.p; info=poz.length?'':'Nie ma tu filmów, muzyki ani zdjęć'+(o.inne?' (innych plików: '+o.inne+')':''); if (o.ucieto) osd('Pokazuję pierwsze '+poz.length+' pozycji, pominięte: '+o.ucieto,5000); }
-  rysuj(); }
-function rysuj(){ w=Math.max(0,Math.min(gdzie[klucz()]||0,poz.length-1)); ile=0; fok=null; $('siatka').replaceChildren(); $('info').textContent=info; const zrn=zr&&gdzie['n'+zr];
-  $('tyt').textContent=zr?[zrn||'Dysk',...sc].join('  ›  '):'Pliki'; $('pomoc').textContent=zr?'◀▶▲▼ wybór   Enter otwórz   Esc wstecz   F8 dyski      w filmie: ◀▶ głośność  ▲▼ inny plik  A / D przewijanie  0–9 część':'◀▶▲▼ wybór   Enter otwórz   Delete usuwa folder z sieci   Esc / F1 telewizja'; zaznacz(); }
-function doloz(){ const n=Math.min(poz.length,w+KOL*4); if (n<=ile) return; $('siatka').append(...poz.slice(ile,n).map((f,x)=>{ const i=ile+x, d=el('div','f'), o=el('div','o'); o.append(ikona(f.k));
+  if (szukany){ const i=poz.findIndex(x=>x.n===szukany); if (i>=0) gdzie[klucz()]=i; szukany=''; } rysuj(); }
+// ---- sortowanie i dlugie nazwy ----
+let szukany='';
+function ustawSort(v){ if (poz[w]) szukany=poz[w].n; sort=localStorage.plikiSort=v; for (const k in gdzie) if (k[0]!=='n'&&k!=='') delete gdzie[k]; zamknijMenu(); osd('Sortowanie: '+(SORT.find(x=>x[0]===v)||SORT[0])[1],2000); wczytaj(true); }
+const nastSort=()=>ustawSort(SORT[(SORT.findIndex(x=>x[0]===sort)+1)%SORT.length][0]);
+function zamknijMenu(){ menu=null; $('sort').classList.remove('on'); }
+function otworzMenu(){ if (menu!==null) return zamknijMenu(); menu=Math.max(0,SORT.findIndex(x=>x[0]===sort)); $('sort').replaceChildren(...SORT.map(([v,t])=>{ const b=el('button','',(v===sort?'✓ ':'')+t); b.tabIndex=-1; b.onclick=()=>ustawSort(v); return b; })); $('sort').style.left=$('sor').offsetLeft+'px'; $('sort').classList.add('on'); zaznMenu(0); }
+function zaznMenu(o){ menu=(menu+o+SORT.length)%SORT.length; [...$('sort').children].forEach((b,i)=>b.classList.toggle('fok',i===menu)); }
+function przelaczNazwy(){ dlugie=!dlugie; localStorage.plikiDlugie=dlugie?1:0; zamknijMenu(); if (poz.length) gdzie[klucz()]=w; rysuj(); }
+function rysuj(){ const dl=!!zr&&dlugie; KOL=dl?1:6; WYS=dl?96:296; $('siatka').classList.toggle('dl',dl); $('sor').style.display=$('dlu').style.display=zr?'':'none'; $('sor').textContent=(SORT.find(x=>x[0]===sort)||SORT[0])[1]+' ▾'; $('dlu').textContent=dl?'Kafelki':'Długie nazwy'; if (!zr) zamknijMenu();
+  w=Math.max(0,Math.min(gdzie[klucz()]||0,poz.length-1)); ile=0; fok=null; $('siatka').replaceChildren(); $('info').textContent=info; const zrn=zr&&gdzie['n'+zr];
+  $('tyt').textContent=zr?[zrn||'Dysk',...sc].join('  ›  '):'Pliki'; $('pomoc').textContent=zr?'◀▶▲▼ wybór   Enter otwórz   Esc wstecz   F8 dyski   S sortowanie   N długie nazwy      w filmie: ◀▶ głośność  ▲▼ inny plik  A / D przewijanie  0–9 część':'◀▶▲▼ wybór   Enter otwórz   Delete usuwa folder z sieci   Esc / F1 telewizja'; zaznacz(); }
+function doloz(){ const n=Math.min(poz.length,w+(KOL>1?KOL*4:16)); if (n<=ile) return; $('siatka').append(...poz.slice(ile,n).map((f,x)=>{ const i=ile+x, d=el('div','f'), o=el('div','o'); o.append(ikona(f.k));
     if (f.k==='v'||f.k==='z'){ const m=el('img'); m.alt=''; m.onerror=()=>m.remove(); m.src='/pliki/mini?'+q({z:zr,p:[...sc,f.n].join('/')}); o.append(m); } if (f.m&&f.d){ const m=el('div','m'); m.style.width=100*f.m/f.d+'%'; o.append(m); }
     d.append(o,el('p','',f.n),el('small','',f.op!=null?f.op:f.m?'przerwany na '+czas(f.m):f.r?rozm(f.r):'')); d.onclick=()=>{ w=i; zaznacz(); otworz(); }; return d; })); ile=n; }
-function zaznacz(){ if (poz.length){ gdzie[klucz()]=w; doloz(); if (fok) fok.classList.remove('fok'); fok=$('siatka').children[w]; if (fok) fok.classList.add('fok'); } sessionStorage.dyski=JSON.stringify({zr,sc,gdzie}); $('siatka').style.transform=`translateY(${-Math.max(0,Math.floor(w/KOL)-1)*296}px)`; }
-function otworz(){ const f=poz[w]; if (!f||pyt||form) return;
+function zaznacz(){ if (poz.length){ gdzie[klucz()]=w; doloz(); if (fok) fok.classList.remove('fok'); fok=$('siatka').children[w]; if (fok) fok.classList.add('fok'); } sessionStorage.dyski=JSON.stringify({zr,sc,gdzie}); $('siatka').style.transform=`translateY(${-Math.max(0,Math.floor(w/KOL)-(KOL>1?1:4))*WYS}px)`; }
+function otworz(){ const f=poz[w]; if (!f||pyt||form) return; zamknijMenu();
   if (f.id==='+') return pokazForm(); if (f.id){ zr=f.id; sc=[]; gdzie['n'+zr]=f.n; return void wczytaj(); } if (f.k==='f'){ sc.push(f.n); return void wczytaj(); }
   if (f.k==='z') return pokazFoto(poz.filter(x=>x.k==='z').indexOf(f)); if (f.m) return pytaj(f); wlacz(f,0); }
 function wstecz(){ if (!zr) return wyjdz(); if (sc.length) sc.pop(); else zr=null; wczytaj(); }
@@ -127,10 +141,10 @@ $('foto').onclick=e=>pokazFoto(f0+(e.clientX<innerWidth/3?-1:1));
 // ---- pilot ----
 const tryb=v=>fetch('/tryb?v='+v).catch(()=>{}), glos=d=>fetch('/glos?d='+d).catch(()=>{}), doTv=()=>tryb('gra');
 function wyjdz(){ document.body.style.visibility='hidden'; clearTimeout(tWyj); tWyj=setTimeout(()=>{ doTv(); setTimeout(()=>{ document.body.style.visibility=''; tWyj=0; },5000); },500); }      // kilka Esc pod rzad
-const wroc=()=>pyt?pyt.wybierz(-1):s?stop():f0!==null?zamknijFoto():wstecz(), krok=o=>{ if (poz.length){ w=Math.max(0,Math.min(poz.length-1,w+o)); zaznacz(); } };
-$('tv').onclick=doTv; $('wst').onclick=wroc; $('gor').onclick=()=>krok(-KOL); $('dol').onclick=()=>krok(KOL); $('graj').onclick=pauza;
+const wroc=()=>menu!==null?zamknijMenu():pyt?pyt.wybierz(-1):s?stop():f0!==null?zamknijFoto():wstecz(), krok=o=>{ if (poz.length){ w=Math.max(0,Math.min(poz.length-1,w+o)); zaznacz(); } };
+$('tv').onclick=doTv; $('wst').onclick=wroc; $('gor').onclick=()=>krok(KOL>1?-KOL:-8); $('dol').onclick=()=>krok(KOL>1?KOL:8); $('sor').onclick=otworzMenu; $('dlu').onclick=przelaczNazwy; $('graj').onclick=pauza;
 addEventListener('contextmenu',e=>{ if (form) return; e.preventDefault(); wroc(); }); let kolko=0;
-addEventListener('wheel',e=>{ if (form) return; e.preventDefault(); if (Date.now()-kolko<90) return; kolko=Date.now(); const d=e.deltaY>0?1:-1; if (s) glos(d>0?'down':'up'); else if (f0!==null) pokazFoto(f0+d); else krok(d*KOL); },{passive:false});
+addEventListener('wheel',e=>{ if (form) return; e.preventDefault(); if (Date.now()-kolko<90) return; kolko=Date.now(); const d=e.deltaY>0?1:-1; if (s) glos(d>0?'down':'up'); else if (f0!==null) pokazFoto(f0+d); else krok(d*(KOL>1?KOL:3)); },{passive:false});
 addEventListener('keydown',e=>{
   if (Date.now()-akt>1000){ akt=Date.now(); fetch('/akt').catch(()=>{}); }
   if (form){ if (e.key==='Escape'){ e.preventDefault(); zamknijForm(); } e.stopPropagation(); return; }
@@ -142,11 +156,13 @@ addEventListener('keydown',e=>{
   if (['F1','F2','Tab'].includes(k)) return doTv(); if (k==='F3') return tryb('yt'); if (k==='F6') return tryb('cda');
   if (['Escape','Backspace','GoBack','BrowserBack'].includes(k)) return wroc(); const ok=k==='Enter'||k===' '||k==='MediaPlayPause';
   if (pyt){ if (k.startsWith('Arrow')) pyt.zmien(k==='ArrowLeft'||k==='ArrowUp'?-1:1); else if (ok) pyt.wybierz(pyt.w); return; }
+  if (menu!==null&&!s){ if (k==='ArrowUp'||k==='ArrowDown') return zaznMenu(k==='ArrowUp'?-1:1); if (ok) return ustawSort(SORT[menu][0]); }
   if (s){ if (k==='ArrowLeft') glos('down'); else if (k==='ArrowRight') glos('up'); else if (k==='a'||k==='d') przewin(k==='a'?-1:1,e.repeat); else if (e.repeat) return;
     else if (k==='ArrowUp'||k==='MediaTrackPrevious') s.vlc||nast(-1); else if (k==='ArrowDown'||k==='MediaTrackNext') s.vlc||nast(1); else if (ok) pauza(); else if (/^[0-9]$/.test(k)) skocz(V.duration*k/10); return; }
   if (f0!==null){ if (k==='ArrowLeft'||k==='ArrowUp') pokazFoto(f0-1); else if (k==='ArrowRight'||k==='ArrowDown') pokazFoto(f0+1); else if (ok) pokazAuto(); return; }
+  if (zr&&k==='s') return nastSort(); if (zr&&k==='n') return przelaczNazwy();
   if (k==='Delete') return usunSiec(); if (k==='F8'){ zr=null; sc=[]; return void wczytaj(); } if (k==='Home') return krok(-9999); if (k==='Enter') return otworz();
-  if (k==='ArrowUp') w>=KOL&&krok(-KOL); else if (k==='ArrowDown') Math.floor(w/KOL)<Math.floor((poz.length-1)/KOL)&&krok(KOL); else if (k==='ArrowLeft') krok(-1); else if (k==='ArrowRight') krok(1);
+  if (k==='ArrowUp') w>=KOL&&krok(-KOL); else if (k==='ArrowDown') Math.floor(w/KOL)<Math.floor((poz.length-1)/KOL)&&krok(KOL); else if (k==='ArrowLeft') krok(KOL>1?-1:-8); else if (k==='ArrowRight') krok(KOL>1?1:8);
 },true);
 addEventListener('mousemove',()=>{ document.body.classList.remove('cicho'); clearTimeout(tM); tM=setTimeout(()=>document.body.classList.add('cicho'),3500); if (s&&!s.vlc&&s.k==='v') postep(V.paused?0:3500); });
 // ---- polecenia z programu i telefonu ----

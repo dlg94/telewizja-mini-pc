@@ -11,7 +11,7 @@ Zamienia komputer z Windows podłączony do telewizora w prosty odbiornik: darmo
 - Lista kanałów, 12 ulubionych pod literami, program TV z podglądem kolejnych audycji, na ekranie widać, co teraz gra i ile zostało.
 - Zakładki YouTube: własne grupy kanałów z najnowszymi filmami, bez logowania. Jest też „Cały YouTube” w wersji na telewizor.
 - Filmy i powtórki z ostatnich 7 dni z kanałów w Twoim pakiecie, darmowe filmy z CDA (własne konto) i całe filmy z YouTube.
-- Pliki: filmy, muzyka i zdjęcia z dysku, pendrive'a i folderów w sieci. Czego nie zagra Brave, otwiera VLC.
+- Pliki: filmy, muzyka i zdjęcia z dysku, pendrive'a i folderów w sieci. Czego nie zagra Brave, otwiera VLC. Sortowanie po nazwie i wielkości, widok z długimi nazwami.
 - Darmowe kanały nadawane w internecie przez same stacje, np. TVP Info, Euronews.
 - Dymek o nowych filmach z zakładek YouTube.
 - Sterowanie z telefonu w domowym Wi-Fi, chronione PIN-em. Domyślnie wyłączone.
@@ -57,7 +57,7 @@ Zainstaluj Python 3 (`winget install Python.Python.3.13`), pobierz projekt, uruc
 | F5 | filmy i powtórki |
 | F6 | CDA |
 | F7 | nowe filmy z YouTube |
-| F8 | pliki: dyski, USB, sieć |
+| F8 | pliki: dyski, USB, sieć (w folderze S sortuje, N pokazuje długie nazwy) |
 | F9 | ustawienia |
 | F11 | okno / cały ekran |
 | spacja | pauza |

@@ -11,7 +11,7 @@ K = {"plik": None, "serwer": None, "maks": 12, "s": None, "zle": 0, "stop": 0.0}
 U = {"wl": False, "pin": "", "klucz": ""}
 BLOKADA = threading.RLock()
 POLECENIA = ("graj", "skocz", "pauza", "klawisz", "ytgraj", "ytzak", "ytlista", "ytskok", "ytprzewin", "ytcaly")
-KLAWISZE = ("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "F1", "F2", "F7", "a", "d")
+KLAWISZE = ("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "F1", "F2", "F7", "a", "d", "s", "n")
 
 
 def nowy_pin():

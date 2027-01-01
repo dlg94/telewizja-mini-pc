@@ -193,7 +193,7 @@ def ukryty(e):
     return e.name.startswith((".", "~$")) or e.name.lower() in SMIECI or bool(getattr(e.stat(follow_symlinks=False), "st_file_attributes", 0) & 2)
 
 
-def lista(zr, p):
+def lista(zr, p, sort=""):                                  # sort: "" nazwa A-Z, za, duze, male
     try:
         f, m = sciezka(zr, p)
         if m.get("siec"):
@@ -219,7 +219,11 @@ def lista(zr, p):
         return {"blad": str(e)}
     except OSError as e:
         return {"blad": "Brak dostępu do tego folderu" if isinstance(e, PermissionError) else "Nie mogę odczytać tego folderu"}
-    w = sorted(fol, key=lambda x: kolej(x["n"])) + sorted(pl, key=lambda x: kolej(x["n"]))
+    for l in (fol, pl):
+        l.sort(key=lambda x: kolej(x["n"]), reverse=sort == "za")
+    if sort in ("duze", "male"):                            # foldery nie maja wielkosci: zostaja na poczatku, wedlug nazwy
+        pl.sort(key=lambda x: x["r"], reverse=sort == "duze")
+    w = fol + pl
     pam = wczytaj(PAMIEC, {})
     for x in w:
         h = pam.get("%s|%d" % (x["n"], x["r"])) if x["k"] == "v" else None
@@ -481,7 +485,7 @@ def get(h, co, q):
         if co == "zrodla":
             return h._json([{"id": i, "n": m["nazwa"], "op": m["opis"], "k": m["k"]} for i, m in miejsca().items()])
         if co == "lista":
-            return h._json(lista(q.get("z"), q.get("p", "")))
+            return h._json(lista(q.get("z"), q.get("p", ""), q.get("s", "")))
         if co == "vlc":
             g = VLC["g"]
             if g and g["p"].poll() is not None:

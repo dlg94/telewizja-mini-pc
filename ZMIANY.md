@@ -1,12 +1,18 @@
 # Dziennik zmian
 
-**Aktualna wersja: 0.0.12** (2026-12-31, testowa)
+**Aktualna wersja: 0.0.13** (2027-01-01, testowa)
 
 - Strona programu: https://d4g.pl/filmy/smart-tv-z-laptopa/
 - Kod: https://github.com/dlg94/telewizja-mini-pc
 - Pobieranie: https://pliki.d4g.pl/udost/minipc/Telewizja-test.zip
 
 Numer wersji jest w pliku `wersja.txt`. Z niego bierze go instalator i program, który sprawdza ten plik na GitHubie i informuje o nowszej wersji.
+
+## 0.0.13 (2027-01-01)
+- Pliki (F8): sortowanie po nazwie A–Z i Z–A oraz od największych i od najmniejszych. Przycisk u góry albo klawisz S.
+- Pliki: widok „Długie nazwy”, lista zamiast kafelków, w której mieści się cała nazwa pliku. Przycisk albo klawisz N.
+- Oba przyciski są też w telefonie, a program pamięta wybór.
+- [Kod zmiany](https://github.com/dlg94/telewizja-mini-pc/commits/main/pliki.html)
 
 ## 0.0.12 (2026-12-31)
 - Filmy otwierane w VLC da się obsługiwać z telefonu: pauza, głośność, przewijanie o 30 s, powrót do listy. Telefon pokazuje tytuł i czas.

@@ -55,7 +55,7 @@ let bylPilot='';
 function pilot(){ const yt=st.tryb==='yt', wz=[yt,st.tryb==='pliki',st.tryb==='stop',st.tryb==='brak'].join(); if (wz===bylPilot&&$('s0').childElementCount) return; bylPilot=wz; const s=$('s0'); s.replaceChildren();
   s.append(rz('r3',g('Ciszej',()=>glos('down')),g('Wycisz',()=>glos('mute')),g('Głośniej',()=>glos('up'))));
   if (yt) s.append(rz('r3',g('Poprzedni',()=>pol('ytskok',-1)),g('Pauza / graj',()=>pol('pauza')),g('Następny',()=>pol('ytskok',1))),rz('r3',g('−30 s',()=>pol('ytprzewin',-30)),g('◀ Wstecz',()=>pol('ytlista')),g('+30 s',()=>pol('ytprzewin',30))));
-  else if (st.tryb==='pliki') s.append(rz('r3',g('−30 s',()=>kl('a')),g('Pauza / graj',()=>pol('pauza')),g('+30 s',()=>kl('d'))));
+  else if (st.tryb==='pliki') s.append(rz('r3',g('−30 s',()=>kl('a')),g('Pauza / graj',()=>pol('pauza')),g('+30 s',()=>kl('d'))),rz('r2',g('Sortuj',()=>kl('s')),g('Długie nazwy',()=>kl('n'))));
   else s.append(rz('r3',g('Kanał −',()=>pol('skocz',-1)),g('Pauza / graj',()=>pol('pauza')),g('Kanał +',()=>pol('skocz',1))));
   const k=el('div','krzyz'), p=()=>el('span'); k.append(p(),g('▲',()=>kl('ArrowUp')),p(),g('◀',()=>kl('ArrowLeft')),g('OK',()=>kl('Enter')),g('▶',()=>kl('ArrowRight')),g('Wróć',()=>kl('Escape')),g('▼',()=>kl('ArrowDown')),p()); k.children[6].style.fontSize='18px'; s.append(k);
   s.append(rz('r2',yt?g('Telewizja',()=>rob('tryb',{v:'gra'}),'cz'):g('YouTube',()=>doYt()),yt?g('Cały YouTube',()=>pol('ytcaly')):g('Program TV',()=>kl('F2')),g('Nowości',()=>kl('F7')),st.tryb==='pliki'?g('Telewizja',()=>rob('tryb',{v:'gra'}),'cz'):g('Pliki',()=>rob('tryb',{v:'pliki'})),

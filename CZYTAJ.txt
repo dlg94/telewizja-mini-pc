@@ -32,6 +32,7 @@ Home od poczatku, Esc lista, F1 telewizja. Program pamieta, gdzie skonczyles.
 PLIKI (F8)
 Filmy, muzyka i zdjecia z tego komputera, pendrive'ow, dyskow USB i folderow udostepnionych w sieci. Program niczego w nich nie zmienia.
 Strzalki i Enter, Esc wstecz, F8 lista dyskow. W filmie: lewo / prawo glosnosc, gora / dol inny plik, A / D przewijanie, 0-9 czesc filmu, spacja pauza.
+S zmienia kolejnosc (nazwa A-Z, nazwa Z-A, najwieksze, najmniejsze), N przelacza kafelki i liste z dlugimi nazwami. To samo sa przyciski u gory i w telefonie. Program pamieta wybor.
 Zdjecia: strzalki, Enter wlacza pokaz. Przerwany film (od minuty) pyta, czy kontynuowac.
 Folder z sieci: kafelek Dodaj folder z sieci, adres np. \\192.168.1.10\Filmy, login i haslo z tamtego komputera. Delete dwa razy usuwa go z listy.
 Czego Brave nie zagra (np. AVI, dzwiek AC3 i DTS), otwiera sie w VLC: te same klawisze (bez gora / dol i 0-9), Esc konczy.
