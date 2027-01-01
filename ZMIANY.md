@@ -1,6 +1,6 @@
 # Dziennik zmian
 
-**Aktualna wersja: 0.0.13** (2027-01-01, testowa)
+**Aktualna wersja: 0.0.14** (2027-01-01, testowa)
 
 - Strona programu: https://d4g.pl/filmy/smart-tv-z-laptopa/
 - Kod: https://github.com/dlg94/telewizja-mini-pc
@@ -8,7 +8,7 @@
 
 Numer wersji jest w pliku `wersja.txt`. Z niego bierze go instalator i program, który sprawdza ten plik na GitHubie i informuje o nowszej wersji.
 
-## Następna wersja (jeszcze bez wydania)
+## 0.0.14 (2027-01-01)
 - Poprawka: gdy telewizja stoi albo jest na pauzie, powrót z „Plików”, YouTube, CDA oraz „Filmów i powtórek” nie włącza już kanału. Włącza go spacja albo wybór kanału.
 - Kanał na pauzie nie łączy się sam od nowa po zerwaniu połączenia.
 - Zatrzymany kanał można włączyć ponownie z listy i z programu TV.
